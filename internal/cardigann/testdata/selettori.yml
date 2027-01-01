@@ -1,0 +1,60 @@
+# A made-up tracker for the tests of the selectors: templates in the
+# selectors, :contains without quotes, case and diacritics. No real site has
+# these pages.
+id: finto-selettori
+name: Selettori finti
+language: it-IT
+type: public
+links:
+  - https://selettori.example/
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: Film}
+  modes:
+    search: [q]
+settings:
+  - {name: autore, type: text, label: Autore, default: ""}
+  - {name: togli, type: text, label: Da togliere, default: span.nota}
+  - {name: link, type: text, label: Link, default: magnete}
+  - {name: errore, type: text, label: Errore, default: avviso}
+search:
+  paths:
+    - path: cerca
+  inputs:
+    q: "{{ .Keywords }}"
+  keywordsfilters:
+    - name: diacritics
+      args: replace
+  error:
+    - selector: "div.{{ .Config.errore }}"
+  rows:
+    selector: "tr:has(td.nome){{ if .Config.autore }}:has(td.autore:contains({{ .Config.autore }})){{ else }}{{ end }}"
+  fields:
+    _titolo:
+      selector: td.nome a
+    _stato:
+      selector: td.nome
+      remove: "{{ .Config.togli }}"
+      case:
+        "*:contains(nuovo)": nuovo
+        b.verificato: verificato
+        "*": altro
+    title:
+      text: "{{ .Result._titolo }} [{{ .Result._stato }}]"
+    details:
+      selector: td.nome a
+      attribute: href
+    download:
+      selector: td.nome a
+      attribute: href
+    date:
+      selector: td.data:contains(ago)
+      optional: true
+      filters:
+        - name: timeago
+    seeders:
+      text: 1
+download:
+  selectors:
+    - selector: "a.{{ .Config.link }}"
+      attribute: href

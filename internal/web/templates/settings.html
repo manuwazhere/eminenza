@@ -1,0 +1,116 @@
+{{define "head"}}{{if .Setup}}<script src="static/setup.js" defer></script>
+{{end}}{{end}}
+{{define "content"}}
+<h1>Impostazioni</h1>
+<p class="lead">Quello che salvi qui vale al posto dei valori della configurazione di avvio, che restano come predefiniti.</p>
+{{if not .Embedded}}<p class="notice">Velocità, semina, coda e rete servono al motore integrato: con <code>DOWNLOADER=qbittorrent</code> si salvano ma non hanno effetto.</p>{{end}}
+{{with .Down}}<p class="notice error">{{.}}</p>{{end}}
+{{if .Saved}}{{if and .Restart .Restart.Waiting}}<div class="notice ok savednow"><p role="status">{{.Saved}}</p><a class="btn primary" href="impostazioni/riavvia">Riavvia ora</a></div>
+{{else}}<p class="notice ok" role="status">{{.Saved}}</p>{{end}}{{end}}
+{{if .Above}}<div class="notice" role="status"><p>Restano come sono:</p><ul class="keptabove">{{range .Above}}<li><a href="{{.Href}}">{{.Name}}</a> {{.What}}</li>{{end}}</ul></div>{{end}}
+{{with .Notice}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+<form class="settings" method="post" action="impostazioni" novalidate>
+{{if .Setup}}
+<section class="setsec" aria-labelledby="h-avvio" data-setup="impostazioni/">
+  <h2 id="h-avvio">Chiave e cartelle</h2>
+  <div class="settable">
+  {{range .Setup}}
+  <div class="setrow{{if .Error}} haserr{{end}}">
+    <div class="setname"><label for="f-{{.Key}}">{{.Label}}</label><code class="setkey">{{.Key}}</code></div>
+    <div class="setctl">
+      <div class="setinput setpath">
+        {{if .Secret}}<input id="f-{{.Key}}" type="password" name="{{.Key}}" value="" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="{{if .Set}}Impostata{{else}}Manca{{end}}" aria-describedby="d-{{.Key}} e-{{.Key}}"{{if .Error}} aria-invalid="true"{{end}} data-key>
+        <button class="btn" type="button" data-try hidden>Prova</button>
+        {{else}}<input id="f-{{.Key}}" name="{{.Key}}" type="text" value="{{.Value}}" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="d-{{.Key}} e-{{.Key}}"{{if .Error}} aria-invalid="true"{{end}} data-dir>
+        <button class="btn" type="button" data-browse="f-{{.Key}}" aria-label="Sfoglia: {{.Label}}" hidden>Sfoglia…</button>
+        {{end}}<span class="tag {{if .Live}}live{{else}}restart{{end}}">{{if .Live}}subito{{else}}al riavvio{{end}}</span>
+      </div>
+      <p class="seterr said" id="e-{{.Key}}" role="status">{{.Error}}</p>
+      {{if not .Secret}}<button class="btn small" type="button" data-make="f-{{.Key}}" hidden>Crea la cartella</button>{{end}}
+      <input type="hidden" name="era.{{.Key}}" value="{{.Was}}">
+      {{if and $.Copy (eq .Key "BACKUP_DIR")}}{{template "copystate" $.Copy}}<p class="note"><a href="impostazioni/copia">{{if $.Refill}}Copie e file della libreria{{else}}Guarda le copie{{end}}</a></p>{{end}}
+    </div>
+    <div class="setdesc">
+      {{with .Note}}<p class="warnchk">{{.}}</p>{{end}}
+      <p class="sethelp" id="d-{{.Key}}">{{.Help}}</p>
+      <p class="setmeta">{{if .Origin}}Origine: <strong>{{.Origin}}</strong>{{with .EnvValue}} (nell'ambiente: {{.}}){{end}}{{else if .Secret}}Non c'è: titoli e locandine non si vedono.{{else}}Nessuna cartella scelta.{{end}}</p>
+    </div>
+  </div>
+  {{end}}
+  <div class="setdirs" data-dirs role="status"></div>
+  </div>
+  <p class="setsub setunder">Meglio tutte sullo stesso disco: così un film scaricato va in libreria senza occupare il doppio. Cambiare cartella non sposta i file.</p>
+</section>
+{{end}}
+{{range .Sections}}
+<section class="setsec" aria-labelledby="h-{{.Title}}">
+  <h2 id="h-{{.Title}}">{{.Title}}</h2>
+  <div class="settable">
+  {{range .Fields}}{{$k := .Key}}
+  <div class="setrow{{if .RowError}} haserr{{end}}"{{if .Row}} role="group" aria-label="{{.Row}}"{{end}}>
+    <div class="setname">{{if .Row}}<span class="setlabel">{{.Row}}</span>{{else}}<label for="f-{{.Key}}">{{.Label}}</label>{{end}}{{range .All}}<code class="setkey">{{.Key}}</code>{{end}}</div>
+    <div class="setctl">
+      <div class="setinput">
+        {{if .Row}}{{range .All}}<span class="setpair"><label for="f-{{.Key}}">{{.Label}}</label>
+        <select id="f-{{.Key}}" name="{{.Key}}" aria-describedby="d-{{$k}}{{if .Error}} e-{{.Key}}{{end}}"{{if .Error}} aria-invalid="true"{{end}}><button type="button" data-labels="{{range .Options}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>
+          {{$v := .Value}}{{range .Options}}<option value="{{.Value}}"{{if eq .Value $v}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select></span>
+        {{end}}{{else if or (eq .Kind "select") (eq .Kind "iface")}}
+        <select id="f-{{.Key}}" name="{{.Key}}" aria-describedby="d-{{.Key}}{{if .Error}} e-{{.Key}}{{end}}"><button type="button" data-labels="{{range .Options}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>
+          {{$v := .Value}}{{range .Options}}<option value="{{.Value}}"{{if eq .Value $v}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+        {{else}}
+        <input id="f-{{.Key}}" name="{{.Key}}" type="text"{{if eq .Kind "address"}} class="wide" inputmode="url" autocapitalize="off" spellcheck="false"{{else if ne .Kind "text"}} inputmode="{{if eq .Kind "ratio"}}decimal{{else}}numeric{{end}}"{{end}} value="{{.Value}}" aria-describedby="d-{{.Key}}{{if .Error}} e-{{.Key}}{{end}}"{{if .Error}} aria-invalid="true"{{end}}>
+        {{if and $.NewPort (eq .Key "TORRENT_PORT")}}<button class="btn newport" type="button" id="cambia-porta" hidden aria-label="Cambia porta" title="Cambia porta" data-url="impostazioni/porta" data-field="f-{{.Key}}" data-send="f-{{.Key}} f-TORRENT_UPNP f-TORRENT_BIND" data-said="porta-esito" data-router="i-TORRENT_UPNP"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11A8 8 0 0 0 5.6 7.2L4 9M4 4.5V9H8.5M4 13A8 8 0 0 0 18.4 16.8L20 15M20 19.5V15H15.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>{{end}}
+        {{with .Unit}}<span class="unit">{{.}}</span>{{end}}
+        {{end}}
+        <span class="tag {{if .Live}}live{{else}}restart{{end}}">{{if .Live}}subito{{else}}al riavvio{{end}}</span>
+      </div>
+      {{if and $.NewPort (eq .Key "TORRENT_PORT")}}<p class="sethint portsaid" id="porta-esito" role="status"></p>{{end}}
+      {{with .Hint}}<p class="sethint" id="i-{{$k}}">{{.}}</p>{{end}}
+      {{range .All}}{{$n := .Key}}{{if .Reset}}<p class="sethint resetnote" id="r-{{.Key}}"{{if not .ResetOn}} hidden{{end}}>{{if .Row}}{{.Label}}: {{end}}{{.ResetNote}}</p>{{end}}
+      {{if .Error}}<p class="seterr" id="e-{{$n}}">{{if .Row}}{{.Label}}: {{end}}{{.Error}}</p>{{end}}<input type="hidden" name="era.{{.Key}}" value="{{.Was}}">{{end}}
+    </div>
+    <div class="setdesc">
+      <p class="sethelp" id="d-{{.Key}}">{{.Help}}</p>
+      {{range .Lines}}<p class="sethelp">{{.}}</p>
+      {{end}}{{with .Bitrate}}<div class="ratebox"><table class="ratetab" data-gib="{{.GiB}}" data-default="{{.Default}}" data-exact="{{.Exact}}" data-field="f-{{$k}}">
+        <caption>Con questo valore il limite diventa</caption>
+        <thead><tr><td rowspan="2"></td>{{range .Codecs}}<th colspan="2" scope="colgroup">{{.}}</th>{{end}}</tr>
+        <tr>{{range .Codecs}}<th scope="col">Mbit/s</th><th scope="col">film di 2 ore</th>{{end}}</tr></thead>
+        <tbody>{{range .Rows}}<tr><th scope="row">{{.Resolution}}</th>{{range .Cells}}<td data-factor="{{.Factor}}" data-fixed="{{.Fixed}}">{{.Mbit}}</td><td class="rategib">{{.GiB}}</td>{{end}}</tr>
+        {{end}}</tbody>
+      </table></div>
+      <p class="setmeta"><span class="ratenone"{{if not .NoLimit}} hidden{{end}}>— = nessun limite. </span>{{with .Animation}}{{.}} {{end}}Per una serie conta la durata della puntata.</p>{{end}}
+      {{range .All}}{{$g := .}}<p class="setmeta">{{if .Row}}{{.Label}}: predefinito{{else}}Predefinito:{{end}} {{.Default}} · Origine: <strong>{{.Origin}}</strong>{{with .EnvValue}} (nell'ambiente: {{.}}){{end}}
+        {{with .Reset}}<label class="setreset"><input type="checkbox" name="ripristina" value="{{$g.Key}}" data-field="f-{{$g.Key}}" data-back="{{$g.Back}}"{{if $g.ResetOn}} checked{{end}}> {{.}}</label>{{end}}</p>
+      {{end}}    </div>
+  </div>
+  {{end}}
+  </div>
+</section>
+{{end}}
+<p class="setsave"><button class="btn primary" type="submit">Salva</button> <span class="sub">Prima di salvare i valori si controllano tutti insieme, come all'avvio: se uno non va, non si salva niente. Una casella «Usa il…» spuntata toglie quel valore dal database al salvataggio, insieme al resto.</span></p>
+</form>
+{{if .Copy}}{{template "copyforms" "impostazioni"}}{{end}}
+
+<section class="setsec" aria-labelledby="h-env">
+  <h2 id="h-env">Solo dall'ambiente</h2>
+  <p class="setsub">Si cambiano nelle variabili d'ambiente, e valgono da quando si riavvia il servizio.{{if .Restart}} «Riavvia…», qui sotto, non rilegge il file <code>.env</code>, che carica systemd.{{end}} Tutta la configurazione è nella pagina <a href="stato">Stato</a>.</p>
+  <div class="settable">
+  {{range .Env}}<div class="setrow">
+    <div class="setname"><code class="setvar">{{.Name}}</code></div>
+    <div class="setctl"><span class="setro">{{.Value}}</span></div>
+    <div class="setdesc"><p class="sethelp">{{.Help}}</p></div>
+  </div>{{end}}
+  </div>
+</section>
+{{with .Restart}}
+<section class="setsec restartbox" aria-labelledby="h-riavvia">
+  <div><h2 id="h-riavvia">Riavvia {{appName}}</h2>
+  <p>{{with .Last}}{{units .}} {{end}}Il container resta acceso.</p>
+  {{with .Waiting}}<p>In attesa del riavvio: {{.}}.</p>{{end}}{{if .Refused}}<p class="seterr">Le impostazioni salvate non vanno bene insieme, e con queste {{appName}} non riparte: correggile prima di riavviare.</p>{{end}}</div>
+  <a class="btn" href="impostazioni/riavvia">Riavvia…</a>
+</section>
+{{end}}
+{{end}}

@@ -1,0 +1,6 @@
+#!/bin/bash
+echo "${0##*/} $*" >>/state/calls
+u=998 g=998 n=${!#}
+while (($#)); do case $1 in --uid) u=$2 ;; esac; shift; done
+grep -q "^$n:" /etc/group || echo "$n:x:$g:" >>/etc/group
+echo "$n:x:$u:$(getent group "$n" | cut -d: -f3)::/nowhere:/usr/sbin/nologin" >>/etc/passwd

@@ -1,0 +1,128 @@
+{{define "content"}}
+<h1>Release trovate</h1>
+<p class="lead backrow">{{.Name}} <a class="btn act" href="{{.Back}}">← Torna alla richiesta</a></p>
+<div hx-include="#copieviste">{{template "tabs" .}}</div>
+{{if not .Tabs}}
+{{if .Coming}}{{template "coming" .}}{{else if .Empty}}<p class="empty">{{.Empty}}</p>{{else}}<p class="empty">Nessuna ricerca salvata per questa richiesta: usa «Cerca ora» nella pagina della richiesta.</p>{{end}}
+{{else}}
+<p class="note">{{.ItemName}}: {{if .Searched}}l'elenco è quello dell'ultima ricerca (<span id="cercata">{{.Searched}}</span>){{else if .Coming}}la ricerca di questa voce non è ancora salvata, per ora qui ci sono solo i download scelti per lei{{else}}per questa voce non c'è una ricerca salvata, qui ci sono solo i download scelti per lei{{end}}. «Rifai la ricerca» interroga di nuovo gli indexer{{if .Sends}} e invia la migliore release{{else}} e aggiorna solo l'elenco: non invia né sostituisce nulla, per scegliere resta «Usa questa»{{end}}. {{if .Current}}Ora la voce ha: <strong>{{.Current}}</strong>.{{end}}{{if not .Sends}}<input type="hidden" name="soloelenco" value="1" form="rifai" autocomplete="off">{{end}}</p>{{/* the field stays with the words: a sort swaps the form alone */}}
+<div class="actions">
+  <form class="rifai" id="rifai" method="post" action="richieste/{{.ID}}/release/rifai">
+    <input type="hidden" name="stagione" value="{{.Season}}"><input type="hidden" name="episodio" value="{{.Episode}}">{{if .Sort}}<input type="hidden" name="ordina" value="{{.Sort}}"><input type="hidden" name="verso" value="{{if .Desc}}giu{{else}}su{{end}}">{{end}}
+    <button class="btn" type="submit"{{if or (not .CanSend) .Searching .NoItem .Special}} disabled{{end}}>Rifai la ricerca</button>
+  </form>{{if .NoItem}}
+  <span class="sub">questa voce non si cerca da sola: cerca la sua stagione dalla pagina della richiesta</span>{{end}}
+</div>
+{{if .Coming}}{{template "coming" .}}{{else if .Searching}}<p class="busy" role="status">Ricerca in corso…</p>{{end}}
+{{with .Research}}{{if not .Running}}<p class="notice{{if .Failed}} error{{end}}" role="status">{{.Summary}}{{if .At}} <span class="sub">({{.At}})</span>{{end}}</p>{{end}}{{end}}
+{{if .Special}}<p class="note">Questa è una puntata speciale: non si cerca da sola, la cerchi tu in «Cerca torrent» (dall'elenco «Speciali» della richiesta) e scegli con «Usa questa».</p>{{end}}
+{{if not .CanSend}}<p class="notice">Prowlarr non è configurato: non posso scaricare le release da qui.</p>{{end}}
+<div id="elenco" data-indirizzo="{{.ListHref}}" data-inplace>
+<input type="hidden" id="copieviste" name="copie" value="{{.CopiesJoined}}" autocomplete="off">
+<p class="sub relorder" {{template "inplace" "elenco"}} hx-select-oob="#rifai">{{if .Sort}}<a href="{{.ChoiceHref}}">Torna all'ordine di scelta</a>{{else}}In ordine di scelta: un clic su un'intestazione ordina la lista, un secondo clic inverte il verso.{{end}}</p>
+{{/* On a phone the sort is a menu, as the ones of «Esplora» (message 597): the headings and the line above are the ones of a computer. */}}
+<form class="orderbar relsortbar" method="get" action="richieste/{{.ID}}/release" data-autosubmit {{template "inplace" "elenco"}} hx-select-oob="#rifai">
+  <input type="hidden" name="stagione" value="{{.Season}}"><input type="hidden" name="episodio" value="{{.Episode}}">{{if .All}}<input type="hidden" name="tutte" value="1">{{end}}
+  <label for="ordina-per">Ordina per</label>
+  <select id="ordina-per" name="ordina" autocomplete="off"><button type="button" data-labels="{{range .Orders}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{range .Orders}}<option value="{{.Key}}"{{if .Current}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+  {{range .Orders}}{{if and .Current .Key}}<a class="btn relverso" id="verso" href="{{.Href}}" aria-label="{{if .Desc}}Verso decrescente: passa a crescente{{else}}Verso crescente: passa a decrescente{{end}}"><span aria-hidden="true">{{if .Desc}}↓{{else}}↑{{end}}</span></a>{{end}}{{end}}
+  <noscript><button class="btn" type="submit">Ordina</button></noscript>
+</form>
+<div class="tablewrap relwrap">
+<table class="releases relsorted">
+  <caption class="sr">Release trovate per {{.ItemName}}</caption>
+  <thead><tr {{template "inplace" "elenco"}} hx-select-oob="#rifai">{{$n := index .Heads "nome"}}{{$i := index .Heads "indexer"}}<th scope="col" aria-sort="{{if $i.Current}}{{$i.AriaSort}}{{else}}{{$n.AriaSort}}{{end}}">{{template "sorthead" $n}} <span class="sub">·</span> {{template "sorthead" $i}}</th>
+    {{range split "qualita dimensione seeder leecher punti esito"}}{{with index $.Heads .}}<th scope="col"{{if eq .Key "leecher"}} class="c-leecher"{{end}} aria-sort="{{.AriaSort}}">{{template "sorthead" .}}</th>{{end}}{{end}}<th scope="col"><span class="sr">Azione</span></th></tr></thead>
+  <tbody>
+  {{range .Rows}}<tr class="rel-{{if .InUse}}inuse{{else}}{{.Status}}{{end}}">
+    <th scope="row"><span class="reltitle">{{.Title}}{{with .Details}} <a class="rellink" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Pagina della release sull'indexer: dettagli e commenti (scheda nuova)" aria-label="Pagina della release sull'indexer (scheda nuova)">↗</a>{{end}}</span>
+      <span class="sub">{{if .Hand}}torrent importato a mano{{with .Origin}} · Origine: {{.}}{{end}}{{if .Found}} · {{.Indexers}}{{end}}{{if .Codec}} · {{.Codec}}{{end}}{{else}}{{.Indexers}}{{if .Codec}} · {{.Codec}}{{end}}{{end}}</span>
+      <span class="sub relline">{{with .Quality}}{{.}} · {{end}}{{.Size}}{{if .OverLimit}} <span class="tag warn">sopra il limite</span>{{end}}{{if or .Found (not .FromGrab)}} · {{.SeedersText}}&nbsp;seeder{{with .Leechers}} · {{.}}&nbsp;leecher{{end}}{{end}}{{if or .Scored (not .FromGrab)}} · {{.Score}}&nbsp;punti{{end}}</span>
+      {{if .Copies}}<details class="relcopies"><summary>{{.CopiesNote}}</summary><ul>
+      {{range .Copies}}<li data-release="{{.ID}}"><span class="reltitle">{{.Title}}{{with .Details}} <a class="rellink" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Pagina della release sull'indexer: dettagli e commenti (scheda nuova)" aria-label="Pagina della release sull'indexer (scheda nuova)">↗</a>{{end}}</span>
+        <span class="sub">{{.Indexers}} · {{.Size}} · {{.SeedersText}} seeder · {{with .Leechers}}{{.}}{{else}}—{{end}} leecher</span>{{if .Taken}} <span class="sub">già inviata: {{.Taken}}</span>{{end}}{{with .Maybe}} <span class="sub">{{.}}</span>{{end}}
+        {{if .Same}}<span class="sub">lo stesso torrent</span>{{else if and (or (not .Taken) .Replaced) (not .Series) (not .Waiting) (not .Unavailable)}}{{template "relform" (relform $ (copyform .) (copylabel .))}}{{end}}</li>
+      {{end}}</ul></details>{{end}}</th>
+    <td>{{.Quality}}</td>
+    <td>{{.Size}}{{if .OverLimit}} <span class="tag warn">sopra il limite</span>{{end}}</td>
+    <td>{{if and .FromGrab (not .Found)}}—{{else}}{{.SeedersText}}{{end}}</td>
+    <td class="c-leecher">{{with .Leechers}}{{.}}{{else}}—{{end}}</td>
+    <td>{{if and .FromGrab (not .Scored)}}—{{else}}{{.Score}}{{end}}</td>
+    <td><span class="tag {{if .Tone}}tone-{{.Tone}}{{else}}{{.Status}}{{end}}">{{.Label}}</span>{{if and .Hand .InUse}} <span class="tag tone-ok">in uso</span>{{end}}{{if .Reason}} <span class="sub">{{.Reason}}</span>{{end}}{{if .Note}} <span class="sub">{{.Note}}</span>{{end}}{{if .Discard}} <span class="sub">{{.Discard}}</span>{{end}}</td>
+    <td data-release="{{.ID}}">
+      {{if .Cancel}}
+      <form class="annulla" method="post" action="richieste/{{$.ID}}/release/annulla" hx-post="richieste/{{$.ID}}/release/annulla" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="body:replace">
+        <input type="hidden" name="stagione" value="{{$.Season}}"><input type="hidden" name="episodio" value="{{$.Episode}}"><input type="hidden" name="grab" value="{{.Cancel}}">
+        <button class="btn small danger" type="submit">Annulla scelta</button>
+      </form>{{if .Replaced}}
+      {{template "relform" (relform $ (copyform .) "Usa questa")}}{{end}}
+      {{template "sent" .}}
+      {{else if .Waiting}}<span class="sub">Sostituita dalla release in cima: resta {{if .InLibrary}}in libreria {{end}}finché quella non è importata.{{if $.HasCancel}} Per tenere questa, usa «Annulla scelta» sulla release in cima.{{end}}</span>
+      {{else if .Unavailable}}<span class="sub">già inviata: {{.Taken}}</span> <span class="sub">{{.Unavailable}}</span>
+      {{else if .FromGrab}}{{if .Failed}}{{template "failedforms" (failedforms $ .)}}{{end}}{{template "sent" .}}
+      {{else}}
+      {{if .Failed}}{{template "failedforms" (failedforms $ .)}}{{end}}
+      {{if and .Series (not .Taken)}}
+      <form class="serie" method="post" action="richieste/{{$.ID}}/release/serie" hx-post="richieste/{{$.ID}}/release/serie" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="body:replace">
+        <input type="hidden" name="stagione" value="{{$.Season}}"><input type="hidden" name="episodio" value="{{$.Episode}}"><input type="hidden" name="release" value="{{.ID}}">
+        <button class="btn small" type="submit"{{if not $.CanSend}} disabled{{end}}>Prendi la serie completa</button>
+      </form>
+      {{else if or (not .Taken) .Replaced}}
+      <form class="scegli" method="post" action="richieste/{{$.ID}}/release/scegli" hx-post="richieste/{{$.ID}}/release/scegli" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="body:replace" data-indexer="{{.Indexer}}" data-limite="{{$.Limit}}">
+        <input type="hidden" name="stagione" value="{{$.Season}}"><input type="hidden" name="episodio" value="{{$.Episode}}"><input type="hidden" name="release" value="{{.ID}}"><input type="hidden" name="ritorno" value="{{$.Self}}">
+        {{if ne .Status "accepted"}}<input type="hidden" name="accetta" value="1">{{end}}
+        <button class="btn small{{if or (eq .Status "accepted") (eq .Tone "maybe")}} primary{{end}}" type="submit"{{if not $.CanSend}} disabled{{end}}>{{if eq .Status "accepted"}}Usa questa{{else}}Accetta comunque{{end}}</button>
+      </form>
+      {{end}}
+      {{if .Taken}}{{template "sent" .}}{{end}}
+      {{end}}
+      {{with .CopyTaken}}<span class="sub">già inviata: {{.}}</span>{{end}}
+    </td>
+  </tr>{{end}}
+  </tbody>
+</table>
+</div>
+{{if .Hidden}}<p class="note" {{template "inplace" "elenco"}}>Ci sono altre {{.Hidden}} release meno in alto. <a href="richieste/{{.ID}}/release?stagione={{.Season}}&amp;episodio={{.Episode}}&amp;tutte=1{{with .Sort}}&amp;ordina={{.}}&amp;verso={{if $.Desc}}giu{{else}}su{{end}}{{end}}">Mostra tutte</a></p>{{end}}
+</div>
+{{end}}
+{{end}}
+
+{{define "alert"}}{{with .Fail}}<div class="notice error choosefail">
+  <p><strong>{{.Title}}</strong>: {{.Message}}</p>
+  <div class="actions">
+    {{template "relform" (relform $ .Retry "Riprova")}}
+    {{with .Next}}{{template "relform" (relform $ . "Prova la successiva")}}{{else}}<span class="sub">nessun'altra release accettata</span>{{end}}
+  </div>
+  {{with .Next}}<p class="sub">La successiva: {{.Title}}</p>{{end}}
+</div>{{end}}{{end}}
+
+{{define "sent"}}<span class="sub">{{if .Use}}{{.Use}}{{else}}già inviata: {{.Taken}}{{end}}</span>{{end}}
+
+{{define "relform"}}<form class="scegli" method="post" action="richieste/{{.Page.ID}}/release/scegli" hx-post="richieste/{{.Page.ID}}/release/scegli" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="body:replace" data-indexer="{{.Form.Indexer}}" data-limite="{{.Page.Limit}}">
+  <input type="hidden" name="stagione" value="{{.Page.Season}}"><input type="hidden" name="episodio" value="{{.Page.Episode}}"><input type="hidden" name="release" value="{{.Form.ReleaseID}}"><input type="hidden" name="ritorno" value="{{.Page.Self}}">
+  {{if .Form.Accept}}<input type="hidden" name="accetta" value="1">{{end}}
+  <button class="btn small primary" type="submit">{{.Label}}</button>
+</form>{{end}}
+
+{{/* The tabs of the items with a saved search ask for themselves again
+     (releaseTabsFragment): every 10 s while a search may add one (Waiting:
+     a search running, a season just added), every 4 s while the copies of the list are compared
+     by hash (message 500), every 30 s otherwise (a season
+     added from another page while this one is open). Never the table, so a
+     choice in progress is kept: app.js asks for it (#elenco), by the button
+     or, with the page out of sight, by itself. */}}
+{{/* A search that brings the first saved search of the page (message 429):
+     running now, or due in the automatic searches. */}}
+{{define "coming"}}<p class="busy" role="status">{{if eq .Coming "arrivo"}}Ricerca in arrivo con le ricerche automatiche: i risultati compaiono da soli.{{else if .ByHand}}Sto cercando le release: compaiono qui da sole, poi scegli tu.{{else}}Ricerca in corso: i risultati compaiono da soli.{{end}}</p>{{if .ByHand}}<noscript><p><a class="btn" href="richieste/{{.ID}}/release">Aggiorna la pagina</a></p></noscript>{{end}}{{end}}
+
+{{define "tabs"}}<div id="schede" hx-get="richieste/{{.ID}}/release/schede?stagione={{.Season}}&amp;episodio={{.Episode}}&amp;visti={{.Seen}}&amp;nuove={{.Fresh}}{{if not .Tabs}}&amp;vuota=1{{end}}{{if .Refreshing}}&amp;cerca=1{{end}}{{with .Coming}}&amp;attesa={{.}}{{end}}" hx-trigger="every {{.Every}}" hx-swap="outerHTML">
+{{if .Comparing}}<p class="busy" role="status">Confronto le copie: {{.Comparing}}…</p>{{else if .CopiesNew}}<p class="notice copienuove" role="status">Trovate altre copie uguali. <button class="btn act" type="button" id="aggiornaelenco">Aggiorna l'elenco</button></p>{{end}}
+{{if gt (len .Tabs) 1}}<nav class="tabs" aria-label="Voce">
+{{range .Tabs}}<a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}} <span class="count">{{.Count}}</span>{{if .New}} <span class="tag new">nuova</span>{{end}}</a>{{end}}
+</nav>{{end}}
+</div>{{end}}
+
+{{define "failedforms"}}{{$p := .Page}}{{if $p.Resolves}}<div class="failedacts"><form class="fallito" method="post" action="richieste/{{$p.ID}}/import/risolvi" hx-post="richieste/{{$p.ID}}/import/risolvi" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="body:replace">
+        <input type="hidden" name="grab" value="{{.Grab}}">
+        <button class="btn small primary" type="submit">Risolvi…</button>
+      </form></div>{{end}}{{end}}

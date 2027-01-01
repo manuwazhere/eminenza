@@ -1,0 +1,47 @@
+#!/bin/bash
+# The unit eminenza as systemd would run it: environment from its file, and
+# the protections that can be made here.
+echo "${0##*/} $*" >>/state/calls
+U=/etc/systemd/system/eminenza.service P=/state/pid
+get() { sed -n "s/^$1=//p" "$U" | head -n 1; }
+alive() { [ -e $P ] && [ -d "/proc/$(cat $P)" ] && ! grep -q '^State:.Z' "/proc/$(cat $P)/status" 2>/dev/null; }
+start() {
+	local e=() l
+	alive && return 0
+	while IFS= read -r l; do [[ $l =~ ^[A-Z_0-9]+= ]] && e+=("$l"); done <"$(get EnvironmentFile)"
+	: >/state/log.now
+	(
+		exec 9>&- </dev/null >>/state/journal 2>&1
+		cmd=$(get ExecStart)
+		# In the environment and never in the arguments, as systemd does.
+		for l in $(compgen -e); do unset "$l"; done
+		export PATH=/usr/bin:/bin "${e[@]}"
+		# shellcheck disable=SC2086
+		exec setsid unshare -m bash -c '
+			if grep -q "^ProtectSystem=full" '"$U"'; then
+				mount --rbind /etc /etc && mount -o remount,bind,ro /etc || exit 226
+				mount -t tmpfs tmpfs /tmp || exit 226
+			fi
+			cd / && exec setpriv --no-new-privs "$@"' x $cmd
+	) &
+	echo $! >$P
+	sleep 0.3
+}
+stop() {
+	[ -e /state/stop-fails ] && return 1
+	if alive; then
+		local p; p=$(cat $P)
+		kill -TERM "$p"
+		for ((i = 0; i < 300; i++)); do alive || break; sleep 0.1; done
+		alive && kill -KILL "$p"
+	fi
+	mv -f $P /state/pid.old 2>/dev/null
+	return 0
+}
+case $1 in
+start) start ;;
+stop) stop ;;
+restart) stop && start ;;
+disable) [ "$2" = --now ] && stop ;;
+show) if alive; then echo running; elif [ -e $P ]; then echo auto-restart; else echo dead; fi ;;
+esac

@@ -1,0 +1,25 @@
+{
+  "id": 11870,
+  "title": "Il nome della rosa",
+  "original_title": "The Name of the Rose",
+  "original_language": "en",
+  "overview": "Nel 1327, il frate francescano Guglielmo da Baskerville indaga su una serie di misteriose morti.",
+  "poster_path": "/rosa.jpg",
+  "backdrop_path": "/rosa-bg.jpg",
+  "release_date": "1986-09-24",
+  "runtime": 131,
+  "genres": [{"id": 18, "name": "Dramma"}, {"id": 9648, "name": "Mistero"}],
+  "popularity": 21.5,
+  "vote_average": 7.7,
+  "external_ids": {"imdb_id": "tt0091605"},
+  "alternative_titles": {"titles": [
+    {"iso_3166_1": "US", "title": "The Name of the Rose", "type": ""},
+    {"iso_3166_1": "DE", "title": "Der Name der Rose", "type": ""},
+    {"iso_3166_1": "XX", "title": "  ", "type": ""}
+  ]},
+  "translations": {"translations": [
+    {"iso_3166_1": "DE", "iso_639_1": "de", "data": {"title": "Der Name der Rose"}},
+    {"iso_3166_1": "GB", "iso_639_1": "en", "data": {"title": "The Name of the Rose (UK)"}},
+    {"iso_3166_1": "US", "iso_639_1": "en", "data": {"title": "The Name of the Rose"}}
+  ]}
+}

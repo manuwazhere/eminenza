@@ -1,0 +1,51 @@
+{{define "content"}}
+<div class="onecol">
+{{if eq .Stage "fatto"}}
+<h1>{{if .Chosen}}Release inviata{{else}}Torrent collegato{{end}}</h1>
+<p class="lead">{{.Name}}</p>
+<ul class="plan">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>
+<p><a class="btn primary" href="{{.Back}}">Vai alla richiesta</a></p>
+{{else if eq .Stage "sostituire"}}
+<h1>La voce ha già un download</h1>
+<p class="lead">{{.Name}}</p>
+<p class="notice">{{.Message}}.</p>
+<p>Se vai avanti, questa release sostituisce quella attuale. Se la vecchia è già in libreria, resta lì finché la nuova non è importata; se è ancora in download, si ferma subito, e il suo torrent viene tolto solo se è dell'app e non serve a un'altra richiesta. Prima ti mostro il piano preciso.</p>
+<form class="confirm" method="post" action="{{.Base}}/collega/sostituisci">
+  <input type="hidden" name="piano" value="{{.Token}}"><input type="hidden" name="ritorno" value="{{.Return}}">
+  <button class="btn danger-outline" type="submit">Sostituisci: mostrami il piano</button>
+  <a class="btn" href="{{.Return}}">Indietro</a>
+</form>
+{{else}}
+<h1>{{if .Chosen}}Usare questa release?{{else}}Collegare questo torrent?{{end}}</h1>
+<p class="lead">{{.Name}}</p>
+{{if .Replace}}<p class="notice error"><strong>Questa scelta sostituisce il download attuale:</strong> leggi la sezione «Sostituisce».</p>{{end}}
+{{if .Imported}}<p class="notice error"><strong>Il download sostituito è già in libreria:</strong> i suoi file vanno via solo a import riuscito, tutto o niente; leggi la sezione «Dalla libreria andranno via».</p>{{end}}
+<section class="planbox" aria-label="Cosa succede">
+  <p class="planhead">{{.Plan.Heading}}</p>
+  {{range .Plan.Sections}}
+  <h2>{{.Title}}</h2>
+  {{if .Lines}}<ul class="plan{{if .Bullets}} bullets{{end}}">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>{{end}}
+  {{range .Groups}}<details class="plangroup"><summary>{{.Summary}}</summary>
+    {{range .Dirs}}{{if .Head}}<p class="plandir">{{.Head}}</p>{{end}}<ul class="plan bullets">{{range .Names}}<li>{{.}}</li>{{end}}</ul>{{end}}
+    {{if .Lines}}<ul class="plan bullets">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>{{end}}
+  </details>{{end}}
+  {{end}}
+</section>
+{{if .BelowMin}}
+{{if .ForceNow}}<p class="notice error">Hai scelto di togliere subito il torrent sostituito, sotto il minimo di rapporto: smette di seminare ora.</p>
+{{else}}<p class="note">Il torrent sostituito è sotto il minimo di rapporto: resta a seminare fino al minimo, poi si toglie da solo con i file.</p>{{end}}
+<form class="confirm" method="post" action="{{.Base}}/collega/subito">
+  <input type="hidden" name="piano" value="{{.Token}}"><input type="hidden" name="ritorno" value="{{.Return}}">
+  {{if .ForceNow}}<input type="hidden" name="subito" value="no"><button class="btn" type="submit">Lascialo seminare fino al minimo (consigliato)</button>
+  {{else}}<input type="hidden" name="subito" value="si"><button class="btn danger-outline" type="submit">Toglilo subito invece: mostrami il piano</button>{{end}}
+</form>{{end}}
+<p class="note">Il piano resta valido per 20 minuti. Nulla è stato inviato o cambiato finché non confermi.</p>
+<form class="confirm" method="post" action="{{.Base}}/collega/conferma">
+  <input type="hidden" name="piano" value="{{.Token}}"><input type="hidden" name="ritorno" value="{{.Return}}">
+  <button class="btn {{if .Replace}}danger{{else}}primary{{end}}" type="submit">{{if .Replace}}Sì, sostituisci e usa questa{{else if .Chosen}}Sì, usa questa{{else}}Sì, collega{{end}}</button>
+  <a class="btn" href="{{.Return}}">Indietro</a>
+</form>
+{{end}}
+<template data-window="{{if eq .Stage "fatto"}}done{{else}}plan{{end}}"></template>
+</div>
+{{end}}

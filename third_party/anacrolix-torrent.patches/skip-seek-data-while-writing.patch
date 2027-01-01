@@ -1,0 +1,244 @@
+From cc6fd54de0860cde7a7823cfd584bf932633db52 Mon Sep 17 00:00:00 2001
+From: spike <spike@localhost>
+Date: Fri, 11 Dec 2026 19:45:00 +0100
+Subject: [PATCH] file storage: hash a piece of a file being written without
+ SEEK_DATA, when asked (NewFileClientOpts.SkipSeekDataWhileWriting; off by
+ default)
+
+---
+ storage/file-client.go                   |  12 +-
+ storage/file-io-classic-seekdata_test.go | 141 +++++++++++++++++++++++
+ storage/file-io-classic.go               |  16 +++
+ storage/file-piece.go                    |   4 +
+ 4 files changed, 172 insertions(+), 1 deletion(-)
+ create mode 100644 storage/file-io-classic-seekdata_test.go
+
+diff --git a/storage/file-client.go b/storage/file-client.go
+index 1e13957..52b9ac5 100644
+--- a/storage/file-client.go
++++ b/storage/file-client.go
+@@ -51,7 +51,17 @@ type NewFileClientOpts struct {
+ 	// symlink that resolves outside the torrent's directory. Set this to follow such symlinks, for
+ 	// example where directories under the download directory are symlinks to other disks.
+ 	FollowSymlinksOutOfTorrentDir bool
+-	Logger                        *slog.Logger
++	// SkipSeekDataWhileWriting stops the classic file IO from seeking to the next data
++	// (lseek(SEEK_DATA)) when it hashes a piece through the handle it keeps open for writing,
++	// that is, a file that is still receiving data. The length of the file (fstat) still tells a
++	// file too short for the piece, and the holes are read as zeroes, which hash the same, as on
++	// Windows, where SEEK_DATA is never used. On ZFS, with zfs_dmu_offset_next_sync=1 (the
++	// default), SEEK_DATA on a file with data not yet written out waits for the transaction group
++	// to be synced, and a file receiving data is always in that state: every hash of a piece waits
++	// for a txg. Files read without a writer open (a file found on the disk, a file complete)
++	// still use SEEK_DATA. The memory mapped file IO ignores this.
++	SkipSeekDataWhileWriting bool
++	Logger                   *slog.Logger
+ }
+ 
+ // The specific part-files option or the default.
+diff --git a/storage/file-io-classic-seekdata_test.go b/storage/file-io-classic-seekdata_test.go
+new file mode 100644
+index 0000000..d7ec1f1
+--- /dev/null
++++ b/storage/file-io-classic-seekdata_test.go
+@@ -0,0 +1,141 @@
++package storage
++
++import (
++	"bytes"
++	"context"
++	"errors"
++	"expvar"
++	"io"
++	"os"
++	"path/filepath"
++	"testing"
++
++	g "github.com/anacrolix/generics"
++	"github.com/go-quicktest/qt"
++
++	"github.com/anacrolix/torrent/metainfo"
++)
++
++func seekDataCount(key string) int64 {
++	if v, ok := packageExpvarMap.Get(key).(*expvar.Int); ok {
++		return v.Value()
++	}
++	return 0
++}
++
++type seekDataCase struct {
++	name string
++	// writes are done through the storage (so its writer is open) before the hash of piece 0;
++	// onDisk, when not nil, is the file written behind the storage instead.
++	writes func(t *testing.T, p0, p1 PieceImpl)
++	onDisk []byte
++}
++
++const seekDataPiece = 1 << 14
++
++// hashPiece0 hashes piece 0, as a piece check does, of a torrent of one file of two pieces,
++// after the case's writes, with the option given. It returns what was read, the error and how many
++// SEEK_DATA went through the writer handle and through a handle of its own.
++func hashPiece0(t *testing.T, c seekDataCase, skip bool) (read []byte, err error, whileWriting, own int64) {
++	td := t.TempDir()
++	info := &metainfo.Info{Name: "a", Length: 2 * seekDataPiece, PieceLength: seekDataPiece, Pieces: make([]byte, 2*20)}
++	if c.onDisk != nil {
++		qt.Assert(t, qt.IsNil(os.WriteFile(filepath.Join(td, "a"), c.onDisk, 0o644)))
++	}
++	cl := NewFileOpts(NewFileClientOpts{
++		ClientBaseDir:            td,
++		PieceCompletion:          NewMapPieceCompletion(),
++		UsePartFiles:             g.Some(false),
++		DisableMmap:              true,
++		SkipSeekDataWhileWriting: skip,
++	})
++	defer cl.Close()
++	tor, err := cl.OpenTorrent(context.Background(), info, metainfo.Hash{1})
++	qt.Assert(t, qt.IsNil(err))
++	defer tor.Close()
++	p0, p1 := tor.Piece(info.Piece(0)), tor.Piece(info.Piece(1))
++	if c.writes != nil {
++		c.writes(t, p0, p1)
++	}
++	w0, o0 := seekDataCount("seekDataWhileWriting"), seekDataCount("seekDataOwnHandle")
++	var buf bytes.Buffer
++	_, err = p0.(io.WriterTo).WriteTo(&buf)
++	return buf.Bytes(), err, seekDataCount("seekDataWhileWriting") - w0, seekDataCount("seekDataOwnHandle") - o0
++}
++
++func writePiece(t *testing.T, p PieceImpl, b []byte) {
++	_, err := p.WriteAt(b, 0)
++	qt.Assert(t, qt.IsNil(err))
++}
++
++var seekDataCases = []seekDataCase{
++	{name: "complete", writes: func(t *testing.T, p0, p1 PieceImpl) {
++		writePiece(t, p0, bytes.Repeat([]byte{1}, seekDataPiece))
++	}},
++	// The file ends inside the piece: too short, not complete.
++	{name: "short", writes: func(t *testing.T, p0, p1 PieceImpl) {
++		writePiece(t, p0, bytes.Repeat([]byte{1}, seekDataPiece/2))
++	}},
++	// The file ends where the piece starts.
++	{name: "empty", writes: func(t *testing.T, p0, p1 PieceImpl) {
++		writePiece(t, p0, nil)
++	}},
++	// Piece 0 is a hole before the data of piece 1: zeroes, a wrong hash.
++	{name: "hole", writes: func(t *testing.T, p0, p1 PieceImpl) {
++		writePiece(t, p1, bytes.Repeat([]byte{2}, seekDataPiece))
++	}},
++	{name: "hole at the start of the piece", writes: func(t *testing.T, p0, p1 PieceImpl) {
++		_, err := p0.WriteAt(bytes.Repeat([]byte{1}, 100), seekDataPiece-100)
++		qt.Assert(t, qt.IsNil(err))
++	}},
++	{name: "absent"},
++}
++
++// With SkipSeekDataWhileWriting, a piece of a file the storage is writing is hashed without
++// SEEK_DATA, and reads the same bytes, with the same error, as with SEEK_DATA: the holes read as
++// zeroes, a file too short is read short.
++func TestSkipSeekDataWhileWritingReadsTheSame(t *testing.T) {
++	for _, c := range seekDataCases {
++		t.Run(c.name, func(t *testing.T) {
++			want, wantErr, _, _ := hashPiece0(t, c, false)
++			got, gotErr, whileWriting, _ := hashPiece0(t, c, true)
++			qt.Check(t, qt.DeepEquals(got, want))
++			qt.Check(t, qt.Equals(gotErr == nil, wantErr == nil))
++			qt.Check(t, qt.Equals(errorsIsUnexpectedEOF(gotErr), errorsIsUnexpectedEOF(wantErr)))
++			qt.Check(t, qt.Equals(whileWriting, int64(0)))
++		})
++	}
++	// The cases mean what they say.
++	got, err, _, _ := hashPiece0(t, seekDataCases[0], true)
++	qt.Check(t, qt.IsNil(err))
++	qt.Check(t, qt.DeepEquals(got, bytes.Repeat([]byte{1}, seekDataPiece)))
++	for _, i := range []int{1, 2, 5} {
++		got, _, _, _ = hashPiece0(t, seekDataCases[i], true)
++		qt.Check(t, qt.IsTrue(len(got) < seekDataPiece), qt.Commentf(seekDataCases[i].name))
++	}
++	got, err, _, _ = hashPiece0(t, seekDataCases[3], true)
++	qt.Check(t, qt.IsNil(err))
++	qt.Check(t, qt.DeepEquals(got, make([]byte, seekDataPiece)))
++}
++
++// Without the option, the hash of a file being written goes through SEEK_DATA, as before.
++func TestSeekDataWhileWritingByDefault(t *testing.T) {
++	_, err, whileWriting, _ := hashPiece0(t, seekDataCases[0], false)
++	qt.Check(t, qt.IsNil(err))
++	qt.Check(t, qt.Not(qt.Equals(whileWriting, int64(0))))
++}
++
++// The option is only for the writer handle: a file read on its own, with no writer open (found on
++// the disk, complete), still goes through SEEK_DATA.
++func TestSkipSeekDataWhileWritingKeepsItForFilesReadAlone(t *testing.T) {
++	data := bytes.Repeat([]byte{3}, 2*seekDataPiece)
++	got, err, whileWriting, own := hashPiece0(t, seekDataCase{name: "on disk", onDisk: data}, true)
++	qt.Check(t, qt.IsNil(err))
++	qt.Check(t, qt.DeepEquals(got, data[:seekDataPiece]))
++	qt.Check(t, qt.Equals(whileWriting, int64(0)))
++	qt.Check(t, qt.Not(qt.Equals(own, int64(0))))
++}
++
++func errorsIsUnexpectedEOF(err error) bool {
++	return errors.Is(err, io.ErrUnexpectedEOF)
++}
+diff --git a/storage/file-io-classic.go b/storage/file-io-classic.go
+index 5096947..15d1234 100644
+--- a/storage/file-io-classic.go
++++ b/storage/file-io-classic.go
+@@ -199,6 +199,7 @@ func (c classicFileReader) writeToN(w io.Writer, n int64) (written int64, err er
+ }
+ 
+ func (c classicFileReader) seekDataOrEof(offset int64) (ret int64, err error) {
++	packageExpvarMap.Add("seekDataOwnHandle", 1)
+ 	ret, err = seekData(c.File, offset)
+ 	if err == io.EOF {
+ 		ret, err = c.File.Seek(0, io.SeekEnd)
+@@ -212,6 +213,9 @@ func (c classicFileReader) seekDataOrEof(offset int64) (ret int64, err error) {
+ type classicBorrowedFileReader struct {
+ 	f   *os.File
+ 	pos int64
++	// Don't seek to the next data: set by the hash of a piece with
++	// NewFileClientOpts.SkipSeekDataWhileWriting.
++	skipSeekData bool
+ }
+ 
+ func (c *classicBorrowedFileReader) Close() error {
+@@ -234,6 +238,18 @@ func (c *classicBorrowedFileReader) writeToN(w io.Writer, n int64) (written int6
+ }
+ 
+ func (c *classicBorrowedFileReader) seekDataOrEof(offset int64) (ret int64, err error) {
++	if c.skipSeekData {
++		// The data are taken to start at offset, holes included (they read as zeroes); past the
++		// end of the file, the end, as when SEEK_DATA finds no more data.
++		var fi os.FileInfo
++		fi, err = c.f.Stat()
++		if err != nil {
++			return c.pos, err
++		}
++		c.pos = min(offset, fi.Size())
++		return c.pos, nil
++	}
++	packageExpvarMap.Add("seekDataWhileWriting", 1)
+ 	ret, err = seekData(c.f, offset)
+ 	if err == io.EOF {
+ 		var fi os.FileInfo
+diff --git a/storage/file-piece.go b/storage/file-piece.go
+index a4c3c6c..6c9e8e7 100644
+--- a/storage/file-piece.go
++++ b/storage/file-piece.go
+@@ -522,6 +522,10 @@ func (me *filePieceImpl) writeFileTo(w io.Writer, fileIndex int, extent segments
+ 		return
+ 	}
+ 	defer f.Close()
++	if b, ok := f.(*classicBorrowedFileReader); ok && me.t.client.opts.SkipSeekDataWhileWriting {
++		// The file is being written through this handle.
++		b.skipSeekData = true
++	}
+ 	panicif.GreaterThan(extent.End(), file.FileInfo.Length)
+ 	extentRemaining := extent.Length
+ 	var dataOffset int64
+-- 
+2.47.3
+

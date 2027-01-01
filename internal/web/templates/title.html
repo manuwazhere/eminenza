@@ -1,0 +1,122 @@
+{{define "content"}}
+<article class="title"{{range .Choice}} data-ask-{{.Value}}="{{.Ask}}"{{end}}>
+  {{if .Backdrop}}<div class="backdrop"><img src="{{backdrop .Backdrop}}" alt=""></div>{{end}}
+  <div class="titlegrid">
+    <div class="titleposter">{{if .Poster}}<img src="{{poster .Poster}}" srcset="{{posterSet .Poster}}" sizes="(max-width: 700px) 60vw, 300px" alt="Locandina di {{.Name}}" width="342" height="513">{{else}}<span class="noposter" aria-hidden="true">{{.Name}}</span>{{end}}</div>
+    <div class="titleinfo">
+      <div class="titlemain">
+      <h1>{{.Name}}{{if .Year}} <span class="year">({{.Year}})</span>{{end}}</h1>
+      {{if .Original}}<p class="original">Titolo originale: <em>{{.Original}}</em></p>{{end}}
+      <div class="facts">
+        <span>{{kindLabel .Kind}}</span>
+        {{if .Runtime}}<span>{{.Runtime}}</span>{{end}}
+        {{if .Status}}<span>{{.Status}}</span>{{end}}
+        {{if .Rating}}<span>★ {{stars .Rating}}</span>{{end}}
+        {{with .By}}<span class="madeby">{{.Label}}: {{range $i, $n := .Names}}{{$.By.Before $i}}{{if $n.ID}}<a href="persone/{{$n.ID}}">{{$n.Name}}</a>{{else}}{{$n.Name}}{{end}}{{end}}{{.More}}</span>{{end}}
+      </div>
+      {{if .GenreLinks}}<ul class="genres">{{range .GenreLinks}}<li>{{if .Href}}<a href="{{.Href}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}</li>{{end}}</ul>{{end}}
+      <div class="titleactions" id="azioni-titolo">
+        {{if .WatchWait}}{{template "watchwait" .WatchWait}}{{else}}{{template "watchbutton" .Watch}}{{end}}
+        {{if and (eq (printf "%s" .Kind) "movie") (not .Panel) (not .Offline)}}<form class="actform" id="richiedi" method="post" action="titolo/{{.Kind}}/{{.ID}}/richiedi"><button class="btn act primary" type="submit">{{.AskButton.Label}}</button></form>
+        {{else if .Single}}<button class="btn act primary" type="submit" form="stagioni">{{.AskButton.Label}}</button>{{end}}
+        {{if .Trailer}}<a class="btn act" href="{{.Trailer}}" target="_blank" rel="noopener noreferrer"{{if .TrailerKey}} data-trailer="{{.TrailerKey}}"{{end}}>Guarda il trailer</a>{{end}}
+        {{template "listform" .ListCard}}
+        {{/* Each menu takes from the answer its own form and line only: the answer to one never puts back what the other had before (message 687). */}}
+        {{if .Panel}}<form class="qualform" id="qualita-form" method="post" action="titolo/{{.Kind}}/{{.ID}}/qualita" hx-post="titolo/{{.Kind}}/{{.ID}}/qualita" hx-trigger="change" hx-target="this" hx-select="#qualita-form" hx-swap="outerHTML" hx-select-oob="#qualita-nota,#richiesta-dettagli" hx-sync="this:replace">{{end}}
+        <select class="qual" id="qualita" name="qualita" aria-label="Qualità" aria-describedby="qualita-nota" autocomplete="off" form="{{if .Panel}}qualita-form{{else if eq (printf "%s" .Kind) "tv"}}stagioni{{else}}richiedi{{end}}"><button type="button" data-labels="{{range .Quality}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>
+          {{range .Quality}}<option value="{{.Value}}" data-note="{{.Note}}"{{if .Chosen}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+        {{if .Panel}}<noscript><button class="btn act" type="submit">Salva</button></noscript></form>{{end}}
+        {{if .Panel}}<form class="qualform" id="scelta-form" method="post" action="titolo/{{.Kind}}/{{.ID}}/scelta" hx-post="titolo/{{.Kind}}/{{.ID}}/scelta" hx-trigger="change" hx-target="this" hx-select="#scelta-form" hx-swap="outerHTML" hx-select-oob="#scelta-nota,#scelta-mostrata,#richiesta" hx-sync="this:replace">{{end}}
+        <select class="qual" id="chisceglie" name="chisceglie" aria-label="Scelta della release" aria-describedby="scelta-nota" autocomplete="off" form="{{if .Panel}}scelta-form{{else if eq (printf "%s" .Kind) "tv"}}stagioni{{else}}richiedi{{end}}"><button type="button" data-labels="{{range .Choice}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>
+          {{range .Choice}}<option value="{{.Value}}" data-note="{{.Note}}"{{if .Chosen}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+        {{if .Panel}}<noscript><button class="btn act" type="submit">Salva</button></noscript></form>{{end}}
+        {{if and .Panel .Missing}}<input type="hidden" id="scelta-mostrata" name="sceltamostrata" value="{{.AskButton.Value}}" form="stagioni" autocomplete="off">{{end}}
+        <p class="note qualnote" id="qualita-nota" aria-live="polite"{{if .Panel}} data-brief{{end}}>{{if or .QualitySaved (not .Panel)}}{{range .Quality}}{{if .Chosen}}{{.Note}}{{end}}{{end}}{{end}}</p>
+        <p class="note qualnote" id="scelta-nota" aria-live="polite">{{if or .ChoiceSaved (not .Panel)}}{{range .Choice}}{{if .Chosen}}{{.Note}}{{end}}{{end}}{{end}}</p>
+      </div>
+      {{if .Offline}}<p class="notice">{{.Offline}} Qui sotto c'è quello che l'app sa della richiesta.</p>{{end}}
+      {{if .Overview}}<h2 class="sr">Trama</h2><p class="overview">{{.Overview}}</p>{{if .English}}<p class="note">La trama non è disponibile in italiano.</p>{{end}}{{end}}
+
+      {{if .Panel}}{{template "panel" .Panel}}{{else if eq (printf "%s" .Kind) "tv"}}<div id="richiesta" hidden></div>{{end}}
+
+      {{if and (not .Panel) (not .Offline) (not .FormHasTorrent)}}<p class="note"><a href="titolo/{{.Kind}}/{{.ID}}/torrent">Hai già il torrent? Aggiungilo a mano</a></p>{{end}}
+      {{if and (eq (printf "%s" .Kind) "tv") .Seasons (or .Missing .Panel)}}
+      <form class="reqform" id="stagioni" method="post" action="titolo/{{.Kind}}/{{.ID}}/richiedi"{{if .Missing}}
+        hx-get="titolo/tv/{{.ID}}/riepilogo" hx-trigger="change, change from:body target:#chisceglie" hx-include="#chisceglie" hx-target="#riepilogo" hx-swap="innerHTML"{{end}}>
+        <div class="reqboxes">
+        {{if .Single}}<input type="hidden" name="stagione" value="{{.SingleSeason}}">
+        {{else if .Missing}}
+        <fieldset class="seasonsbox">
+          <legend>{{if .First}}Quali stagioni vuoi?{{else}}Aggiungi altre stagioni{{end}}</legend>
+          <div class="seasonmodes" role="radiogroup" aria-label="Quali stagioni">
+            <label class="chk selectall" hidden><input type="radio" name="scelta" value="all" data-mode="all"{{if eq .Initial "all"}} checked{{end}}> <strong>Tutte le stagioni</strong></label>
+            {{if .LastMissing}}<label class="chk selectall" hidden><input type="radio" name="scelta" value="last" data-mode="last" data-lastseason="{{.LastAired}}"{{if eq .Initial "last"}} checked{{end}}> <strong>Solo l'ultima</strong></label>{{end}}
+            <label class="chk selectall" hidden><input type="radio" name="scelta" value="pick" data-mode="pick"{{if eq .Initial "pick"}} checked{{end}}> <strong>Scelgo io</strong></label>
+          </div>
+          <details class="seasonlist"{{if .SeasonsOpen}} open{{end}}>
+            <summary>Elenco delle stagioni ({{.MissingN}})</summary>
+            <div class="seasonpick">
+            {{range .Seasons}}{{if not .Wanted}}<label class="chk"><input type="checkbox" name="stagione" value="{{.Number}}"{{if .Pre}} checked{{end}}> <span class="sname">Stagione {{.Number}}</span><span class="sdata">{{.Episodes}} episodi{{if .Air}} · {{.Air}}{{end}}</span></label>{{end}}{{end}}
+            </div>
+          </details>
+        </fieldset>
+        {{end}}
+        <div class="follow">
+          <p class="followacts"><button class="btn followtoggle{{if .Following}} on{{end}}" type="button" aria-pressed="{{if .Following}}true{{else}}false{{end}}"
+              hx-post="{{if .RequestID}}richieste/{{.RequestID}}/{{if .Following}}non-seguire{{else}}segui{{end}}{{else}}titolo/tv/{{.ID}}/segui{{end}}" hx-target="#stagioni" hx-select="#stagioni" hx-swap="outerHTML" hx-select-oob="#richiesta,#azioni-titolo,#esplora-slot">{{if .Following}}{{template "markcheck"}} {{end}}Segui le future stagioni</button></p>
+          <p class="note followline">{{if .Following}}{{.FollowLine}}{{else}}{{if .Ended}}Serie conclusa: la segui nel caso riprenda. {{end}}Le stagioni che usciranno si aggiungono da sole.{{end}}</p>
+        </div>
+        </div>
+        {{if .Missing}}
+        <div class="reqsend">
+          {{if not .Single}}<button class="btn primary big" type="submit">{{.AskButton.Label}}</button>{{end}}
+          <p id="riepilogo" class="summary" aria-live="polite">{{.Summary}}</p>
+          {{if .FormHasTorrent}}<p class="note torrentnote"><a href="titolo/{{.Kind}}/{{.ID}}/torrent">Hai già il torrent? Aggiungilo a mano</a></p>{{end}}
+        </div>
+        {{end}}
+      </form>
+      {{end}}
+      {{if eq (printf "%s" .Kind) "tv"}}<div id="esplora-slot">{{end}}{{with .Explore}}<section class="explore" id="esplora-puntate" aria-labelledby="esplora-titolo">
+        <div class="exploreline">
+          <h2 id="esplora-titolo">Esplora le puntate</h2>
+          <select id="esplora-stagione" name="stagione" aria-labelledby="esplora-titolo" hx-get="titolo/tv/{{.TitleID}}/esplora" hx-trigger="change" hx-target="#esplora-lista" hx-swap="innerHTML"><button type="button" data-labels="Scegli una stagione&#10;{{range .Options}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>
+            <option value="" selected>Scegli una stagione</option>
+            {{range .Options}}<option value="{{.Number}}">{{.Label}}</option>{{end}}
+          </select>
+        </div>
+        <div id="esplora-lista" aria-live="polite"></div>
+      </section>{{end}}{{if eq (printf "%s" .Kind) "tv"}}</div>{{end}}
+      </div>
+
+      {{if .Where.Any}}
+      <section class="where" aria-labelledby="h-where">
+        <h2 id="h-where">Dove guardarlo in Italia</h2>
+        <ul class="providers">{{range .WhereRows}}<li class="c{{.Cols}}{{if .First}} first{{end}}" title="{{.Name}}: {{join .Offers " · "}}">{{if .LogoPath}}<img src="{{logo .LogoPath}}" alt="" width="36" height="36" loading="lazy">{{end}}<span class="ptext"><span class="pname2">{{.Name}}</span> <span class="offers">{{join .Offers " · "}}</span></span></li>{{end}}</ul>
+        <p class="note">Dati di disponibilità forniti da <a href="{{if .Where.Link}}{{.Where.Link}}{{else}}https://www.justwatch.com{{end}}" target="_blank" rel="noopener noreferrer">JustWatch</a> tramite TMDB.</p>
+      </section>
+      {{end}}
+    </div>
+  </div>
+
+  {{template "trailerdialog" .}}
+
+  {{if .Cast}}
+  <section class="cast" aria-labelledby="h-cast">
+    <h2 id="h-cast">Cast principale</h2>
+    <div class="rowwrap"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="cast-row" aria-label="Scorri indietro" hidden>‹</button>
+    <ul class="row rowscroll" id="cast-row">
+    {{range .Cast}}<li class="person">{{if .ID}}<a href="persone/{{.ID}}" class="personlink">{{end}}
+      <span class="face">{{if .ProfilePath}}<img src="{{profile .ProfilePath}}" alt="" loading="lazy" width="120" height="180">{{else}}<span aria-hidden="true">{{printf "%.1s" .Name}}</span>{{end}}</span>
+      <span class="pname">{{.Name}}</span><span class="role">{{.Character}}</span>{{if .ID}}</a>{{end}}
+    </li>{{end}}
+    </ul><button type="button" class="rowarrow next" data-scroll="1" aria-controls="cast-row" aria-label="Scorri avanti" hidden>›</button></div>
+  </section>
+  {{end}}
+  {{range .Related}}{{template "slot" .}}{{end}}
+</article>
+{{end}}
+
+{{/* «Guarda» of a title. Of a show it is asked for again when a film is closed (player.js says player:left): the episode may be another one. */}}
+{{define "watchbutton"}}{{with .}}<button class="btn act primary" type="button" id="guarda" data-guarda="{{.Ref}}"{{if .Code}} hx-get="richieste/{{.Request}}/guarda?stato={{.Ref}}" hx-trigger="player:left from:document, player:renew from:document" hx-swap="outerHTML"{{end}}>{{template "markplay"}} Guarda{{with .Code}} {{.}}{{end}}</button>{{end}}{{end}}

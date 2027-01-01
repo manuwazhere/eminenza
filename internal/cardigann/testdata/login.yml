@@ -1,0 +1,48 @@
+# A made-up private tracker with a login, for the tests: no real site has
+# these pages. The method and the inputs change in the tests.
+id: finto-login
+name: Tracker finto con login
+language: it-IT
+type: private
+encoding: UTF-8
+links:
+  - https://finto.example/
+settings:
+  - {name: username, type: text, label: Utente}
+  - {name: password, type: password, label: Password}
+  - {name: cookie, type: text, label: Cookie}
+login:
+  path: entra
+  method: post
+  inputs:
+    uid: "{{ .Config.username }}"
+    pwd: "{{ .Config.password }}"
+  error:
+    - selector: span.errore
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+search:
+  paths:
+    - path: cerca
+  inputs:
+    q: "{{ .Keywords }}"
+  rows:
+    selector: tr.riga
+    filters:
+      - name: andmatch
+  fields:
+    title:
+      selector: a.nome
+    details:
+      selector: a.nome
+      attribute: href
+    download:
+      selector: a.scarica
+      attribute: href
+    size:
+      selector: td.dim
+    seeders:
+      selector: td.semi
+    leechers:
+      selector: td.peer

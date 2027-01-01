@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <title>Peers only</title>
+    <item>
+      <title>Serie.Uno.S01E01.iTA.1080p.WEB-DL-GRP</title>
+      <guid>https://peers.example/1</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=a" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="peers" value="8" />
+    </item>
+    <item>
+      <title>Serie.Due.S01E02.iTA.1080p.WEB-DL-GRP</title>
+      <guid>https://peers.example/2</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=b" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="10" />
+      <torznab:attr name="peers" value="4" />
+    </item>
+    <item>
+      <title>Serie.Tre.S01E03.iTA.1080p.WEB-DL-GRP</title>
+      <guid>https://peers.example/3</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=c" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="2" />
+      <torznab:attr name="peers" value="2" />
+    </item>
+    <item>
+      <title>Serie.Quattro.S01E04.iTA.1080p.WEB-DL-GRP</title>
+      <guid>https://peers.example/4</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=d" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="peers" value="6" />
+    </item>
+  </channel>
+</rss>

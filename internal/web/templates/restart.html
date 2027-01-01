@@ -1,0 +1,24 @@
+{{define "head"}}{{if .Wait}}<noscript><meta http-equiv="refresh" content="{{.Reload}}"></noscript>
+{{end}}{{end}}
+{{define "content"}}
+{{if .Wait}}
+<div class="onecol" data-avvio="{{.Boot}}" data-url="impostazioni/riavvia/avvio" data-back="{{.Back}}">
+<h1>{{if .Bare}}Si parte{{else}}Riavvio in corso{{end}}</h1>
+<p class="restartsaid" role="status">{{appName}} {{if .Bare}}sta partendo{{else}}si sta riavviando{{end}}: di solito bastano pochi secondi. Appena è pronta si torna da soli {{.Where}}.</p>
+<noscript><p class="note">La pagina si ricarica dopo {{.Reload}} secondi. Se il browser dice che non riesce a collegarsi, ricaricala.</p></noscript>
+<template data-window="wait"></template>
+</div>
+{{else}}
+<div class="onecol">
+<h1>Riavviare {{appName}}?</h1>
+{{with .Notice}}<p class="notice">{{.}}</p>{{end}}
+<ul class="plan bullets restartplan">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>
+<form class="confirm" method="post" action="impostazioni/riavvia">
+  <input type="hidden" name="avvio" value="{{.Boot}}"><input type="hidden" name="voci" value="{{.Hash}}">
+  {{if not .Stay}}<button class="btn primary" type="submit">Riavvia</button>{{end}}
+  <a class="btn" href="impostazioni"{{if .Typed}} data-typed{{end}}>Indietro</a>
+</form>
+<template data-window="plan"></template>
+</div>
+{{end}}
+{{end}}

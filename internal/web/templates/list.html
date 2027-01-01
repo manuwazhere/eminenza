@@ -1,0 +1,17 @@
+{{define "content"}}
+<h1>La tua lista</h1>
+<p class="lead">I titoli che vuoi tenere d'occhio, richiesti o no. Il ✓ sulla locandina toglie un titolo dalla lista; un titolo già richiesto resta qui con il suo stato.</p>
+{{if not .Cards}}
+<p class="empty">La lista è vuota: usa il + sulle locandine, o il pulsante nella pagina di un titolo.</p>
+{{else}}
+<div class="grid">
+{{range .Cards}}<div class="credit">
+  {{template "card" .}}
+  {{if .Ask}}
+    {{if .Movie}}<form method="post" action="titolo/movie/{{.ID}}/richiedi"><input type="hidden" name="torna" value="lista"><input type="hidden" name="sceltamostrata" value="{{.AskButton.Value}}"><button class="btn small" type="submit">{{.AskButton.Label}}</button></form>
+    {{else}}<form method="get" action="titolo/tv/{{.ID}}"><button class="btn small" type="submit">{{.AskButton.Label}}…</button></form>{{end}}
+  {{end}}
+</div>{{end}}
+</div>
+{{end}}
+{{end}}

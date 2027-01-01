@@ -1,0 +1,43 @@
+# A made-up tracker for the tests of the empty inputs: a value that is
+# empty, made of spaces or empty after the template, at the level of the
+# search and of a path, with GET and with POST. No real site has it.
+id: finto-vuoti
+name: Vuoti finti
+language: it-IT
+type: public
+links:
+  - https://vuoti.example/
+settings:
+  - {name: extra, type: text, label: Extra}
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: Film}
+    - {id: 2, cat: TV, desc: Serie}
+  modes:
+    search: [q]
+search:
+  paths:
+    - path: cerca
+      categories: [1]
+      inputs:
+        anno: ""
+        pagina: "1"
+    - path: invia
+      method: post
+      categories: [2]
+      inputs:
+        anno: "{{ if .Config.extra }}{{ .Config.extra }}{{ else }}{{ end }}"
+  inputs:
+    q: "{{ .Keywords }}"
+    vuoto: ""
+    spazi: "  "
+    extra: "{{ .Config.extra }}"
+    $raw: "r=&k=v"
+  rows:
+    selector: tr
+  fields:
+    title:
+      selector: a
+    download:
+      selector: a
+      attribute: href

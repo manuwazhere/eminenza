@@ -1,0 +1,3 @@
+#!/bin/bash
+[ "$1" = hosts ] && exec grep -F "$2" /etc/hosts
+exec /usr/bin/getent "$@"

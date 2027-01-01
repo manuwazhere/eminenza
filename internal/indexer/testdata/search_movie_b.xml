@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <item>
+      <title>Il.Nome.Della.Rosa.1986.iTA.ENG.1080p.BluRay.x264-GRP</title>
+      <guid>https://tracker-b.example/t/9</guid>
+      <enclosure url="http://prowlarr.test/2/download?apikey=SECRETKEY&amp;link=xyz" length="8589934592" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="30" />
+      <torznab:attr name="infohash" value="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" />
+      <torznab:attr name="magneturl" value="magnet:?xt=urn:btih:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" />
+    </item>
+  </channel>
+</rss>

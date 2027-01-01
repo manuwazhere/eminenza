@@ -1,0 +1,19 @@
+{{/* How the copies go (message 687, 4), in the settings under their folder and in the page of the copies. The buttons are of the forms of "copyforms", out of
+     the form of the settings: what is written there and not saved stays. While a copy is made the block asks for itself again. */}}
+{{define "copystate"}}<div class="copystate" id="copia-stato"{{if .Working}} hx-get="impostazioni/copia/stato?da={{.From}}{{if .Asked}}&amp;chiesta=1{{end}}" hx-trigger="load delay:2s" hx-swap="outerHTML"{{end}}>
+{{if not .Folder}}<p class="note">Le copie sono spente.</p>
+{{else}}<dl class="stkv strows">
+  <div><dt>Ultima copia</dt><dd>{{if .Unknown}}non si sa{{else if .Last}}{{units .Last}}{{else}}ancora nessuna{{end}}</dd></div>
+  {{if .Next}}<div><dt>Prossima</dt><dd>{{units .Next}}</dd></div>{{end}}
+</dl>
+{{with .Error}}<p class="said bad" role="alert">{{.}}{{if not $.NoSign}} Si riprova da soli.{{end}}</p>{{end}}
+{{if .NoSign}}<p class="said">Se invece è proprio la cartella giusta, dillo tu: si fa subito una copia lì.</p>{{end}}
+{{with .Note}}<p class="said">{{.}}</p>{{end}}
+<div class="copyacts">{{if .NoSign}}<button class="btn" type="submit" form="copia-riconosci" id="copia-giusta">È la cartella giusta</button>{{end}}
+  <button class="btn" type="submit" form="copia-adesso" id="copia-fai"{{if .Working}} aria-disabled="true"{{end}}>Fai una copia adesso</button>
+  <span class="said" role="status">{{.Answer}}</span><span class="said copywait" aria-hidden="true">Sto facendo la copia…</span></div>
+{{if .Working}}<noscript><p class="note">Ricarica la pagina fra poco per vedere com'è andata.</p></noscript>{{end}}
+{{end}}</div>{{end}}
+
+{{define "copyforms"}}<form id="copia-adesso" method="post" action="impostazioni/copia/adesso" hx-post="impostazioni/copia/adesso" hx-target="#copia-stato" hx-swap="outerHTML" hx-indicator="#copia-stato" hx-sync="this:drop"><input type="hidden" name="da" value="{{.}}"></form>
+<form id="copia-riconosci" method="post" action="impostazioni/copia/riconosci" hx-post="impostazioni/copia/riconosci" hx-target="#copia-stato" hx-swap="outerHTML" hx-indicator="#copia-stato" hx-sync="this:drop"><input type="hidden" name="da" value="{{.}}"></form>{{end}}

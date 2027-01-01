@@ -1,0 +1,21 @@
+#!/bin/bash
+# A container is a root of mkroot.sh in /ct/N, with its mount points bound.
+echo "${0##*/} $*" >>/state/calls
+c=$1 n=$2; shift 2
+R=/ct/$n
+case $c in
+status) [ "$n" = 100 ] || [ -d "$R" ] ;;
+create)
+	[ -e /state/create-fails ] && { echo "unsupported debian version '13'" >&2; exit 1; }
+	/shims/../mkroot.sh "$R" /shims
+	while (($#)); do
+		case $1 in --mp*) h=${2%%,*}; i=$R${2##*mp=}; mkdir -p "$i"; mount --bind "$h" "$i" ;; esac
+		shift
+	done ;;
+start) touch "$R/state/started" ;;
+push) install -m "${4:-0644}" "$1" "$R$2"; /usr/bin/stat -c "%a $2" "$R$2" >>/state/pushed ;;
+exec)
+	shift # --
+	[ -e /state/ct-journal ] && cp /state/ct-journal "$R/state/"
+	exec chroot "$R" /usr/bin/env PATH=/shims:/sbin:/bin:/usr/sbin:/usr/bin "$@" </dev/null ;;
+esac

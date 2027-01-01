@@ -1,0 +1,71 @@
+{{define "content"}}
+<div class="onecol">
+{{if .Done}}
+<h1>{{if .Failed}}Eliminazione non completata{{else}}Torrent eliminati{{end}}</h1>
+<ul class="plan">{{range .Results}}<li>{{.}}</li>{{end}}</ul>
+<p><a class="btn" href="download">Torna ai download</a></p>
+{{else}}
+<h1>Elimina torrent</h1>
+{{with .Notice}}<p class="notice">{{.}}</p>{{end}}
+{{if and (not .Plan.Torrents) (not .Plan.Requests) (not .Plan.Retiring) (not .Plan.Orphans)}}
+<p class="lead">Nessuno dei torrent scelti c'è ancora.</p>
+<p><a class="btn" href="download">Torna ai download</a></p>
+{{else}}
+{{if .Plan.Gone}}<p class="note">{{.Plan.Gone}} dei torrent scelti non {{if eq .Plan.Gone 1}}c'è{{else}}ci sono{{end}} più.</p>{{end}}
+{{if .Plan.Requests}}
+<section class="planbox" aria-labelledby="h-req">
+  <h2 id="h-req">Torrent di una richiesta</h2>
+  <p class="note">Non si tolgono da qui: vanno via eliminando la richiesta, che sceglie cosa fare se un torrent è sotto il minimo di rapporto (rimozione subito, in background al minimo, oppure annulla).</p>
+  <ul class="plan">{{range .Plan.Requests}}<li><strong>{{.Title}}</strong>: {{join .Names ", "}} <a class="btn small" href="richieste/{{.ID}}/elimina?ritorno={{$.Self}}">Elimina la richiesta…</a></li>{{end}}</ul>
+</section>
+{{end}}
+{{if .Plan.Orphans}}
+<section class="planbox" aria-labelledby="h-orf">
+  <h2 id="h-orf">Torrent orfani</h2>
+  <p class="note">La loro richiesta non c'è più: non si tolgono da qui ma dalla pagina Orfani, con il loro piano (con o senza i file).</p>
+  <ul class="plan">{{range .Plan.Orphans}}<li><strong>{{.Name}}</strong> <a class="btn small" href="{{.Href}}">Rimuovi…</a></li>{{end}}</ul>
+</section>
+{{end}}
+{{if or .Plan.Torrents .Plan.Retiring}}
+<form class="confirm planform" method="post" action="download/elimina">
+{{if .Plan.Retiring}}
+<section class="planbox" aria-labelledby="h-ret">
+  <h2 id="h-ret">Rimozione forzata dei torrent in condivisione</h2>
+  <p class="note">La loro richiesta è stata eliminata: seminano fino al minimo di rapporto e poi si tolgono da soli con i file. Qui si tolgono subito, con i file se sono dentro la cartella dei download.</p>
+  {{range .Plan.Retiring}}
+  <h3>{{.Name}}</h3>
+  <ul class="plan">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>
+  <input type="hidden" name="h" value="{{.Hash}}">
+  {{end}}
+</section>
+{{end}}
+{{if .Plan.Torrents}}
+<section class="planbox" aria-labelledby="h-tor">
+  <h2 id="h-tor">Torrent aggiunti a mano</h2>
+  {{range .Plan.Torrents}}
+  <h3>{{.Name}}</h3>
+  <ul class="plan">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>
+  <input type="hidden" name="h" value="{{.Hash}}">
+  {{end}}
+  <fieldset class="dlchoice">
+    <legend>Cosa togliere</legend>
+    <label class="opt"><input type="radio" name="file" value="no"{{if not .Files}} checked{{end}}> Solo il torrent: i file restano nella cartella dei download</label>
+    <label class="opt"><input type="radio" name="file" value="si"{{if .Files}} checked{{end}}> Torrent e file (solo quelli dentro la cartella dei download)</label>
+  </fieldset>
+  {{if .Plan.BelowMinimum}}
+  <label class="chk warnchk"><input type="checkbox" name="sotto" value="si" required> Alcuni torrent sono sotto il minimo di rapporto: toglili lo stesso</label>
+  {{end}}
+</section>
+{{end}}
+  <input type="hidden" name="piano" value="{{.Plan.Hash}}"><input type="hidden" name="ritorno" value="{{.Return}}">
+  <button class="btn danger" type="submit">Elimina</button>
+  <a class="btn" href="{{.Return}}">Indietro</a>
+</form>
+{{else}}
+<p><a class="btn" href="download">Torna ai download</a></p>
+{{end}}
+{{end}}
+{{end}}
+<template data-window="{{if .Done}}{{if .Failed}}failed{{else}}done{{end}}{{else}}plan{{end}}"></template>
+</div>
+{{end}}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <title>Alfa</title>
+    <item>
+      <title>Il Nome della Rosa ... BDRip 1080p x264 ITA AC3 2.0 ENG 5.1 AAC ... SubITA SubLAT SubENG-mkv</title>
+      <guid>https://alfa.example/torrent/1/il-nome-della-rosa/</guid>
+      <pubDate>Sun, 12 Mar 2023 10:00:00 +0000</pubDate>
+      <size>16535624089</size>
+      <enclosure url="http://prowlarr.test/7/download?apikey=SECRETKEY&amp;link=rosa" length="16535624089" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="15" />
+      <torznab:attr name="peers" value="17" />
+      <torznab:attr name="infohash" value="1111111111111111111111111111111111111111" />
+    </item>
+    <item>
+      <title>Il Nome Della Rosa S01E01 ITA ENG 1080p WEB-DL x264-GRP</title>
+      <guid>https://alfa.example/torrent/2/il-nome-della-rosa-s01e01/</guid>
+      <enclosure url="http://prowlarr.test/7/download?apikey=SECRETKEY&amp;link=serie" length="2147483648" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="40" />
+      <torznab:attr name="infohash" value="2222222222222222222222222222222222222222" />
+    </item>
+  </channel>
+</rss>

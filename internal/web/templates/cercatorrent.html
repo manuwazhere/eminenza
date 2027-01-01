@@ -1,0 +1,78 @@
+{{define "content"}}
+<h1>Cerca torrent</h1>
+<p class="lead">Una ricerca libera su tutti gli indexer attivi: il testo si cerca così com'è, senza i filtri delle richieste. Qui si vede tutto quello che gli indexer danno.</p>
+{{if .Tabs}}<nav class="cttabsnav" aria-label="Ricerche aperte"><ul class="cttabs">{{range .Tabs}}<li class="cttab{{if .Current}} cur{{end}}"><a class="cttablink" href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{if .Scope}}<span class="cttabscope">{{.Scope}}</span> {{end}}<span class="cttablabel">{{.Label}}</span>{{if .HasN}} <span class="count">{{.N}}</span>{{end}}</a>
+  <form class="cttabclose" method="post" action="cerca-torrent/chiudi"><input type="hidden" name="lavoro" value="{{.Close}}"><input type="hidden" name="corrente" value="{{$.CurTab}}"><button class="ctx" type="submit" aria-label="Chiudi la ricerca «{{.Label}}»">×</button></form></li>{{end}}</ul></nav>{{end}}
+<form class="ctform" action="cerca-torrent" method="get" role="search">
+  <label class="sr" for="ct-q">Testo da cercare</label>
+  <input id="ct-q" class="ctq" type="search" name="q" value="{{.Q}}" placeholder="Per esempio: titolo, anno, qualità" autocomplete="off" required>
+  {{with .View}}{{with .Scope}}{{if .RequestID}}<input type="hidden" name="richiesta" value="{{.RequestID}}">{{else}}<input type="hidden" name="titolo" value="{{.TitleKey}}">{{end}}<input type="hidden" name="stagione" value="{{.Season}}"><input type="hidden" name="episodio" value="{{.Episode}}">{{end}}{{end}}
+  <button class="btn primary" type="submit">Cerca</button>
+  {{if .View}}<button class="btn" type="submit" formaction="cerca-torrent/pulisci" formmethod="post" formnovalidate>Pulisci</button>{{end}}
+</form>
+{{with .View}}{{template "trovati" .}}{{end}}
+{{end}}
+
+{{/* The results of a search: the part the page asks again every 2 s while the search goes on (the last one has no trigger). Every link keeps the search (lavoro) and the choices, so that sorting, filtering and paging never search again. */}}
+{{define "trovati"}}<div id="trovati"{{if .Poll}} hx-get="{{.Poll}}" hx-trigger="every 2s" hx-swap="outerHTML"{{end}} data-inplace>
+{{with .Notice}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+{{if .Expired}}
+<p class="notice" role="status">La ricerca è scaduta, rifalla{{if .Text}}: il testo è già nel campo{{end}}.</p>
+{{else}}
+{{with .Scope}}<p class="ctscope">Per: {{.Label}}</p>{{end}}
+{{with .Failed}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+{{template "ctcopie" .State}}
+{{if .Chips}}<ul class="ctchips" aria-label="Indexer">{{range .Chips}}<li class="ctchip{{if .Bad}} bad{{end}}">{{.Text}}</li>{{end}}</ul>{{end}}
+<div id="elenco" data-indirizzo="{{.ListHref}}">
+{{if or .Chips .Rows}}
+<div class="rowwrap genrewrap ctfilters"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="ct-filter-row" aria-label="Scorri le categorie indietro" hidden>‹</button>
+<nav aria-label="Categoria" {{template "inplace" "trovati"}}><ul class="genrechips rowscroll" id="ct-filter-row">{{range .Filters}}<li><a class="chip" href="{{.Href}}"{{if .Current}} aria-current="true"{{end}}>{{.Label}} <span class="count">{{.N}}</span></a></li>{{end}}</ul></nav>
+<button type="button" class="rowarrow next" data-scroll="1" aria-controls="ct-filter-row" aria-label="Scorri le categorie avanti" hidden>›</button></div>
+{{end}}
+{{if .Rows}}
+<div class="tablewrap ctwrap">
+<table class="releases cttable">
+  <caption class="sr">Risultati per {{.Text}}</caption>
+  <thead><tr {{template "inplace" "trovati"}}>{{range .Cols}}<th scope="col" class="c-{{.Key}}{{if .Narrow}} hide-narrow{{end}}"{{if .Sortable}} aria-sort="{{.Head.AriaSort}}"{{end}}>{{if .Sortable}}<a href="{{.Head.Href}}" data-sort="{{.Key}}">{{.Label}}<span class="arrow" aria-hidden="true"></span></a>{{else}}{{.Label}}{{end}}</th>{{end}}{{if or .CanGet .CanUse}}<th scope="col" class="c-azione"><span class="sr">Azione</span></th>{{end}}</tr></thead>
+  <tbody>
+  {{range .Rows}}<tr class="ctrow{{if not .Passes}} under{{end}}">
+    <th scope="row" class="c-nome"><span class="reltitle">{{.Title}}{{with .Details}} <a class="rellink" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Pagina della release sull'indexer: dettagli e commenti (scheda nuova)" aria-label="Pagina della release sull'indexer (scheda nuova)">↗</a>{{end}}</span>
+      <span class="sub ctsub">{{if .Indexer}}<span class="hide-narrow">{{.Indexer}}</span>{{end}}{{if .Sub}}{{if .Indexer}}<span class="hide-narrow"> · </span>{{end}}{{.Sub}}{{end}}</span>
+      <span class="sub ctline">{{.Line}}</span>{{if .More}}<span class="sub ctmore">{{.More}}</span>{{end}}
+      {{if .Copies}}<details class="relcopies"><summary>{{.CopiesNote}}</summary><ul>
+      {{range .Copies}}<li{{if or $.CanGet $.CanUse}} data-release="{{.Key}}"{{end}}><span class="reltitle">{{.Title}}{{with .Details}} <a class="rellink" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Pagina della release sull'indexer: dettagli e commenti (scheda nuova)" aria-label="Pagina della release sull'indexer (scheda nuova)">↗</a>{{end}}</span>
+        <span class="sub">{{.Indexer}}{{with .Size}} · {{.}}{{end}} · {{.Seeders}} seeder</span>
+        {{if $.CanGet}}{{if .InClient}}<a class="tag accepted" href="download">già nei Download</a>{{else if not $.CanUse}}<form class="scarica" method="post" action="{{$.Action}}" hx-post="{{$.Action}}" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="this:drop" hx-disabled-elt="find button"{{with .From}} data-indexer="{{.}}"{{end}}>
+          <input type="hidden" name="lavoro" value="{{$.Token}}"><input type="hidden" name="release" value="{{.Key}}">
+          <button class="btn small" type="submit"><span class="idle">Scarica questa copia</span><span class="busy">Scarico…</span></button>
+        </form>{{end}}{{end}}{{if $.CanUse}}<form class="usa" method="post" action="{{$.UseAction}}" hx-post="{{$.UseAction}}" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="this:drop" hx-disabled-elt="find button"{{with .From}} data-indexer="{{.}}"{{end}}>
+          <input type="hidden" name="lavoro" value="{{$.Token}}"><input type="hidden" name="release" value="{{.Key}}">{{if not .Passes}}<input type="hidden" name="accetta" value="1">{{end}}
+          <button class="btn small" type="submit"><span class="idle">{{if .Passes}}Usa questa copia{{else}}Usa comunque questa copia{{end}}</span><span class="busy">Un momento…</span></button>
+        </form>{{end}}</li>
+      {{end}}</ul></details>{{end}}</th>
+    <td class="c-punti"><span class="pts">{{.Score}}</span>{{if .Tag}} <span class="tag {{if eq .Tag "ITA"}}accepted{{else}}filtered{{end}}">{{.Tag}}</span>{{end}}{{if .Passes}} <span class="sub hide-narrow">supera MIN_SCORE</span>{{else}} <span class="tag warn">sotto MIN_SCORE</span>{{end}}</td>
+    {{range .Cells}}<td class="c-{{.Key}}{{if .Narrow}} hide-narrow{{end}}"{{with .Title}} title="{{.}}"{{end}}>{{.Text}}</td>{{end}}
+    {{if or $.CanGet $.CanUse}}<td class="c-azione" data-release="{{.Key}}">{{if $.CanGet}}{{if .InClient}}<a class="tag accepted" href="download">già nei Download</a>{{else if not $.CanUse}}<form class="scarica" method="post" action="{{$.Action}}" hx-post="{{$.Action}}" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="this:drop" hx-disabled-elt="find button"{{with .From}} data-indexer="{{.}}"{{end}}>
+      <input type="hidden" name="lavoro" value="{{$.Token}}"><input type="hidden" name="release" value="{{.Key}}">
+      <button class="btn small" type="submit"><span class="idle">Scarica</span><span class="busy">Scarico…</span></button>
+    </form>{{end}}{{end}}{{if $.CanUse}}<form class="usa" method="post" action="{{$.UseAction}}" hx-post="{{$.UseAction}}" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="this:drop" hx-disabled-elt="find button"{{with .From}} data-indexer="{{.}}"{{end}}>
+      <input type="hidden" name="lavoro" value="{{$.Token}}"><input type="hidden" name="release" value="{{.Key}}">{{if not .Passes}}<input type="hidden" name="accetta" value="1">{{end}}
+      <button class="btn small" type="submit"><span class="idle">{{if .Passes}}Usa questa{{else}}Usa comunque{{end}}</span><span class="busy">Un momento…</span></button>
+    </form>{{end}}</td>{{end}}
+  </tr>{{end}}
+  </tbody>
+</table>
+</div>
+<p class="note" {{template "inplace" "trovati"}}>{{if .AllHref}}Mostro {{.Shown}} risultati su {{.Total}}. <a href="{{.AllHref}}">Mostra tutti</a>{{else}}{{.Total}} {{if eq .Total 1}}risultato{{else}}risultati{{end}}.{{end}}</p>
+{{else if not .Running}}
+<p class="empty">Nessun risultato.</p>
+{{end}}
+</div>
+{{end}}
+</div>{{end}}
+
+{{/* How the search goes, in one line, two on a phone (message 616): while the copies are compared (message 610) this part alone asks for itself, never the table, so no row moves by itself with the page in sight. «Aggiorna l'elenco»: app.js, #elenco. */}}
+{{define "ctcopie"}}{{if .First}}<div id="ctcopie"{{if .Poll}} hx-get="{{.Poll}}" hx-trigger="every 4s" hx-swap="outerHTML"{{end}}>
+<p class="ctstate" role="status"><span{{if .FirstBusy}} class="busy"{{end}}>{{.First}}</span>{{if .Then}} <span{{if .ThenBusy}} class="busy"{{end}}>{{.Then}}</span>{{end}}</p>
+{{if .New}}<p class="notice copienuove" role="status">Trovate altre copie uguali. <a class="btn act" id="aggiornaelenco" href="{{.New}}" {{template "inplace" "trovati"}}>Aggiorna l'elenco</a></p>{{end}}
+</div>{{end}}{{end}}

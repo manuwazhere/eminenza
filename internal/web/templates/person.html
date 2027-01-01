@@ -1,0 +1,33 @@
+{{define "content"}}
+<article class="person-page">
+  <div class="personhead">
+    <div class="personface">{{if .Person.ProfilePath}}<img src="{{profile .Person.ProfilePath}}" alt="Foto di {{.Person.Name}}" width="185" height="278">{{else}}<span aria-hidden="true">{{printf "%.1s" .Person.Name}}</span>{{end}}</div>
+    <div class="personinfo">
+      <h1>{{.Person.Name}}</h1>
+      <p class="facts">
+        {{if .Person.KnownFor}}<span>{{.Person.KnownFor}}</span>{{end}}
+        {{if .Born}}<span>Nato il {{.Born}}{{if .Person.Birthplace}} a {{.Person.Birthplace}}{{end}}</span>{{end}}
+        {{if .Died}}<span>Morto il {{.Died}}</span>{{end}}
+      </p>
+      {{if .Short}}<p class="overview">{{.Short}}</p>
+      {{if .Rest}}<details class="more"><summary>Leggi tutto</summary><p class="overview">{{.Rest}}</p></details>{{end}}{{end}}
+      {{if .BioNote}}<p class="note">{{.BioNote}}</p>{{end}}
+    </div>
+  </div>
+
+  {{if .Failed}}<p class="notice">Non riesco a leggere la filmografia: {{.Failed}}</p>{{end}}
+  {{if .Cast}}
+  <section aria-labelledby="h-cast">
+    <h2 id="h-cast">Filmografia</h2>
+    <div class="grid">{{range .Cast}}{{template "creditcard" .}}{{end}}</div>
+  </section>
+  {{end}}
+  {{if .Directed}}
+  <section aria-labelledby="h-dir">
+    <h2 id="h-dir">Regia</h2>
+    <div class="grid">{{range .Directed}}{{template "creditcard" .}}{{end}}</div>
+  </section>
+  {{end}}
+  {{if .Hidden}}<p class="note">Ci sono altri {{.Hidden}} titoli meno recenti. <a href="persone/{{.Person.ID}}?tutti=1">Mostra tutto</a></p>{{end}}
+</article>
+{{end}}

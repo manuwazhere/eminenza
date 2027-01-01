@@ -1,0 +1,19 @@
+{{define "content"}}
+<h1>{{.Name}}</h1>
+<p class="lead"><a href="./">Torna alla home</a></p>
+<form class="filterbar" method="get" action="esplora/{{.Key}}" data-autosubmit>
+  <label class="field">Ordine
+    <select name="ordine"><button type="button" data-labels="{{range .Sorts}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{range .Sorts}}<option value="{{.Key}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <button class="btn" type="submit">Applica</button>
+</form>
+{{if .Note}}<p class="note" id="nota-ordine">{{.Note}}</p>{{end}}
+<div id="risultati" data-fill="{{.FillBase}}" data-asked="{{.Asked}}" data-loaded="{{.Loaded}}" data-more="{{if .More}}1{{end}}">
+{{if .Failed}}<p class="notice error">Non riesco a leggere questa lista: {{.Failed}}</p>
+{{else if not .Cards}}<p class="empty">Niente da mostrare.</p>
+{{else}}
+<div class="grid">{{range .Cards}}{{template "card" .}}{{end}}</div>
+<p class="note">{{.Loaded}} titoli caricati.{{if .Ended}} Non ce ne sono altri.{{end}}{{if .Limited}} Hai raggiunto il limite di titoli per questa pagina.{{end}}</p>
+{{if .More}}<p><a class="btn" href="{{.More}}" hx-get="{{.More}}" hx-target="#risultati" hx-select="#risultati" hx-swap="outerHTML" hx-push-url="true">Carica altri</a></p>{{end}}
+{{end}}
+</div>
+{{end}}

@@ -1,0 +1,20 @@
+{{define "content"}}
+<h1>Cartella «{{.Label}}»</h1>
+<p class="lead">{{.Path}}</p>
+{{with .Error}}<p class="notice error">{{.}}</p>{{end}}
+<ul class="dirlist">
+{{if .Up}}<li><a href="benvenuto/cartella?campo={{.Key}}&amp;percorso={{.Up}}">↑ Cartella sopra</a></li>{{end}}
+{{range .Dirs}}<li><a href="benvenuto/cartella?campo={{$.Key}}&amp;percorso={{.Path}}">{{.Name}}</a></li>
+{{end}}</ul>
+{{if not (or .Dirs .Error)}}<p class="note">Qui dentro non ci sono altre cartelle.</p>{{end}}
+{{if .More}}<p class="note">Ce ne sono altre: per quelle scrivi il percorso nella pagina di prima.</p>{{end}}
+{{if eq .Back "benvenuto"}}<p class="note">Per una cartella nuova, scrivi il suo percorso nella pagina di prima: se non c'è, si può creare.</p>{{end}}
+{{if eq .Back "benvenuto"}}<form class="confirm" method="post" action="benvenuto">
+  <input type="hidden" name="percorso" value="{{.Path}}">
+  <button class="btn primary" type="submit" name="azione" value="scegli:{{.Key}}">Scegli questa</button>
+{{else}}<form class="confirm" method="get" action="{{.Back}}">
+  <input type="hidden" name="cartella" value="{{.Path}}">
+  <button class="btn primary" type="submit">Scegli questa</button>
+{{end}}  <a class="btn" href="{{.Back}}">Indietro</a>
+</form>
+{{end}}

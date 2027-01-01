@@ -1,0 +1,10 @@
+{"risultati": {"totale": 4, "lista": [
+  {"id": 1, "nome": "Il Film 2024 1080p iTA", "cat": "201", "hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "imdb": "tt0123456",
+   "aggiunto": "2021-10-25T16:44:43Z", "dim": 1610612736, "semi": 10, "peer": 2, "statistiche": {"presi": 7}, "tag": ["web", "ita"], "verificato": true, "utente": "mario"},
+  {"id": 2, "nome": "Il Film 2024 DVDRip ITA", "cat": 202, "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "aggiunto": "1765000000", "dim": "700 MiB", "semi": "3", "peer": 0, "statistiche": {"presi": 0}, "tag": [], "verificato": false, "utente": "luigi rossi"},
+  {"id": 3, "nome": "Nascosto", "cat": 202, "hash": "cccccccccccccccccccccccccccccccccccccccc", "aggiunto": 1765000000, "dim": 1, "semi": 1, "peer": 0,
+   "statistiche": {"presi": 0}, "tag": [], "verificato": false, "utente": "luigi rossi", "nascosto": true},
+  {"id": 4, "nome": null, "cat": 202, "hash": "dddddddddddddddddddddddddddddddddddddddd", "aggiunto": 1765000000, "dim": 1, "semi": 1, "peer": 0,
+   "statistiche": {"presi": 0}, "tag": [], "verificato": false, "utente": "luigi rossi"}
+]}}

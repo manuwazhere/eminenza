@@ -1,0 +1,70 @@
+{{define "content"}}
+<div class="onecol">
+{{if .Done}}
+<h1>{{if .Failed}}Eliminazione non completata{{else if .Special}}Speciale eliminato{{else if .Season}}Stagione eliminata{{else}}Richiesta eliminata{{end}}</h1>
+<p class="lead">{{.Title2}}</p>
+{{if .Failed}}<p class="notice error">Qualcosa non è stato rimosso: {{if .Special}}lo speciale resta nella richiesta{{else if .Season}}la stagione resta nella richiesta{{else}}la richiesta resta nell'elenco{{end}}, puoi riprovare.</p>{{end}}
+{{if .Lines}}<ul class="plan">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<p>{{if or .Season .Special}}<a class="btn" href="{{.Back}}">Torna alla richiesta</a>{{else}}<a class="btn" href="richieste">Torna alla libreria</a>{{end}}</p>
+{{else}}
+<h1>{{if .Special}}Elimina lo speciale {{.Code}}{{else if .Season}}Elimina la stagione {{.Season}}{{else}}Elimina la richiesta{{end}}</h1>
+<p class="lead">{{.Title2}}</p>
+{{if .Bare}}<p class="note">{{if .Special}}Lo speciale non ha torrent né file: si toglie solo dalla richiesta, nel database.{{else if .Season}}La stagione non ha torrent né file: si toglie solo dalla richiesta, nel database.{{else}}La richiesta non ha torrent né file: si toglie solo dall'elenco, nel database.{{end}}</p>
+{{else}}<nav class="tabs" aria-label="Cosa eliminare">
+{{range .Modes}}<a href="richieste/{{$.ID}}/elimina?modo={{.Key}}{{if $.Season}}&amp;stagione={{$.Season}}{{end}}{{if $.Special}}&amp;speciale={{$.Special}}{{end}}{{if $.After}}&amp;segui={{$.After}}{{end}}{{if $.Ret}}&amp;ritorno={{$.Ret}}{{end}}"{{if eq .Key $.Mode.Key}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+</nav>
+<p class="note">{{if .Special}}{{.Mode.HelpSpecial}}{{else if .Season}}{{.Mode.HelpSeason}}{{else}}{{.Mode.Help}}{{end}}.</p>{{end}}
+{{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+{{if .Ask}}
+<section class="planbox" aria-labelledby="h-follow">
+  <h2 id="h-follow">Continuo a seguire le future stagioni?</h2>
+  <p class="note">È l'ultima stagione richiesta di una serie seguita: la stagione {{.Season}} non torna, le stagioni che usciranno sì, se continui a seguirla.</p>
+  <p class="choices">
+    <a class="btn primary" href="richieste/{{.ID}}/elimina?modo={{.Mode.Key}}&amp;sotto={{if .Now}}subito{{else}}attendi{{end}}&amp;stagione={{.Season}}&amp;segui=resta{{if $.Ret}}&amp;ritorno={{$.Ret}}{{end}}">Sì, continua a seguirla</a>
+    <a class="btn" href="richieste/{{.ID}}/elimina?modo={{.Mode.Key}}&amp;sotto={{if .Now}}subito{{else}}attendi{{end}}&amp;stagione={{.Season}}&amp;segui=smetti{{if $.Ret}}&amp;ritorno={{$.Ret}}{{end}}">Smetti di seguire</a>
+    <a class="btn" href="{{.Return}}">Indietro</a>
+  </p>
+</section>
+{{end}}
+<section class="planbox" aria-label="Cosa succede">
+  <p class="planhead">{{.Plan.Heading}}</p>
+  {{range .Plan.Sections}}
+  <h2>{{.Title}}</h2>
+  {{if .Lines}}<ul class="plan{{if .Bullets}} bullets{{end}}">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>{{end}}
+  {{range .Groups}}<details class="plangroup"><summary>{{.Summary}}</summary>
+    {{range .Dirs}}{{if .Head}}<p class="plandir">{{.Head}}</p>{{end}}<ul class="plan bullets">{{range .Names}}<li>{{.}}</li>{{end}}</ul>{{end}}
+    {{if .Lines}}<ul class="plan bullets">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>{{end}}
+  </details>{{end}}
+  {{range .Live}}<p class="note">{{.}}</p>{{end}}
+  {{end}}
+</section>
+{{if .Below}}
+<section class="planbox" aria-labelledby="h-below">
+  <h2 id="h-below">Torrent sotto il minimo di rapporto</h2>
+  {{if .Now}}<p class="notice error">Hai scelto la rimozione forzata: i torrent sotto il minimo smettono di condividere ora e si tolgono subito, con i file.</p>
+  {{else}}<p class="note">Di norma restano a condividere fino al minimo, poi il motore li toglie da soli con i file. Puoi invece toglierli subito.</p>{{end}}
+  <nav class="tabs" aria-label="Cosa fare dei torrent sotto il minimo">
+    <a href="richieste/{{.ID}}/elimina?modo={{.Mode.Key}}&amp;sotto=attendi{{if .Season}}&amp;stagione={{.Season}}{{end}}{{if .Special}}&amp;speciale={{.Special}}{{end}}{{if .After}}&amp;segui={{.After}}{{end}}{{if $.Ret}}&amp;ritorno={{$.Ret}}{{end}}"{{if not .Now}} aria-current="page"{{end}}>In background fino al minimo (consigliato)</a>
+    <a href="richieste/{{.ID}}/elimina?modo={{.Mode.Key}}&amp;sotto=subito{{if .Season}}&amp;stagione={{.Season}}{{end}}{{if .Special}}&amp;speciale={{.Special}}{{end}}{{if .After}}&amp;segui={{.After}}{{end}}{{if $.Ret}}&amp;ritorno={{$.Ret}}{{end}}"{{if .Now}} aria-current="page"{{end}}>Rimozione forzata subito</a>
+  </nav>
+</section>
+{{end}}
+{{if not .Ask}}
+{{if .After}}<p><a class="btn small" href="richieste/{{.ID}}/elimina?modo={{.Mode.Key}}&amp;sotto={{if .Now}}subito{{else}}attendi{{end}}&amp;stagione={{.Season}}{{if $.Ret}}&amp;ritorno={{$.Ret}}{{end}}">Cambia la scelta sulla serie seguita</a></p>{{end}}
+<form class="confirm" method="post" action="richieste/{{.ID}}/elimina">
+  <input type="hidden" name="modo" value="{{.Mode.Key}}">
+  <input type="hidden" name="sotto" value="{{if .Now}}subito{{else}}attendi{{end}}">
+  <input type="hidden" name="piano" value="{{.Hash}}">
+  {{if .Season}}<input type="hidden" name="stagione" value="{{.Season}}">{{end}}
+  {{if .Special}}<input type="hidden" name="speciale" value="{{.Special}}">{{end}}
+  {{if .After}}<input type="hidden" name="segui" value="{{.After}}">{{end}}
+  {{if .Ret}}<input type="hidden" name="ritorno" value="{{.Ret}}">{{end}}
+  <input type="hidden" name="conferma" value="si">
+  <button class="btn danger" type="submit">Sì, elimina{{if .Special}} lo speciale {{.Code}}{{else if .Season}} la stagione {{.Season}}{{end}}</button>
+  <a class="btn" href="{{.Return}}">Indietro</a>
+</form>
+{{end}}
+{{end}}
+<template data-window="{{if .Done}}{{if .Failed}}failed{{else}}done{{end}}{{else}}plan{{end}}"></template>
+</div>
+{{end}}

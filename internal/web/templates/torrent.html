@@ -1,0 +1,39 @@
+{{define "content"}}
+<div class="onecol">
+<h1>Aggiungi un torrent a mano</h1>
+<p class="lead">{{.Name}} · <a href="{{.Back}}">annulla</a></p>
+<form class="reqform torrentform" method="post" enctype="multipart/form-data" action="{{if and .ID (not .ViaTitle)}}richieste/{{.ID}}/torrent{{else}}titolo/{{.Kind}}/{{.TMDBID}}/torrent{{end}}">
+  <fieldset>
+    <legend>Il torrent: una sola di queste cose</legend>
+    <label class="field">Magnet, o indirizzo http(s) di un file .torrent
+      <input type="text" name="sorgente" autocomplete="off" spellcheck="false" placeholder="magnet:?xt=urn:btih:…"></label>
+    <label class="field">File .torrent (al massimo {{.Max}})
+      <input type="file" name="file" accept=".torrent,application/x-bittorrent"></label>
+    <label class="field">Hash di un torrent già fra i download
+      <input type="text" name="hash" value="{{.Hash}}" autocomplete="off" spellcheck="false" placeholder="40 caratteri"></label>
+    {{if .Choices}}<label class="field">Scegli fra i torrent in Download
+      <select name="scelto"><button type="button" data-labels="— nessuno —&#10;{{range .Choices}}{{.Label}}{{if .Note}} ({{.Note}}){{end}}&#10;{{end}}"><selectedcontent></selectedcontent></button><option value="">— nessuno —</option>{{range .Choices}}<option value="{{.Hash}}">{{.Label}}{{if .Note}} ({{.Note}}){{end}}</option>{{end}}</select></label>
+    {{else if .ChoicesFailed}}<p class="note">Il motore non ha risposto: l'elenco dei torrent in Download non è disponibile ora.</p>{{end}}
+  </fieldset>
+  {{if .IsShow}}
+  <fieldset>
+    <legend>Cosa contiene</legend>
+    <label class="opt"><input type="radio" name="tipo" value="nome"{{if eq .Tipo "nome"}} checked{{end}}> Leggilo dal nome del torrent</label>
+    <label class="field inline">Stagione
+      <select name="stagione"><button type="button" data-labels="{{range .Seasons}}{{.}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{$sel := .Season}}{{range .Seasons}}<option value="{{.}}"{{if eq . $sel}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+    <label class="opt"><input type="radio" name="tipo" value="stagione"{{if eq .Tipo "stagione"}} checked{{end}}> È la stagione intera</label>
+    <label class="opt"><input type="radio" name="tipo" value="episodi"{{if eq .Tipo "episodi"}} checked{{end}}> Sono solo alcuni episodi:</label>
+    {{if .IsShow}}<label class="opt"><input type="radio" name="tipo" value="speciali"{{if eq .Tipo "speciali"}} checked{{end}}> Sono puntate speciali (stagione 0, solo quelle indicate sotto; la stagione scelta sopra non conta)</label>{{end}}
+    <input class="narrow" type="text" name="episodi" value="{{.Episodes}}" placeholder="1,2,3 oppure 1-6" aria-label="Episodi" autocomplete="off">
+    <p class="note">Con «Leggilo dal nome» stagione ed episodi li legge il programma (la stagione scelta serve solo ad aggiungere la serie alle richieste, se manca). Se non riesce, ti chiede di indicarli.</p>
+  </fieldset>
+  {{end}}
+  <label class="chk"><input type="checkbox" name="sostituisci" value="1"> Se la voce ha già un download, sostituiscilo. Se il vecchio è già in libreria, resta lì finché il nuovo non è importato (se il nuovo non lo copre tutto, non si sostituisce); se è ancora in download, si ferma subito e il suo torrent va via solo se è dell'app e non serve a un'altra richiesta</label>
+  {{with .Choice}}<label class="field">Scelta della release, per le prossime ricerche di questo titolo
+    <select name="chisceglie"><button type="button" data-labels="{{range .}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{range .}}<option value="{{.Value}}"{{if .Chosen}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>{{end}}
+  {{if not .ID}}<p class="note">Questo titolo non è ancora tra le richieste: viene aggiunto per poter collegare il torrent{{if .IsShow}} (con la stagione scelta){{end}}. Con «Sono puntate speciali» nasce una richiesta dei soli speciali indicati, senza stagioni. Se poi annulli, non resta nessuna richiesta.</p>{{end}}
+  <p class="note">Non parte niente subito: vedrai il piano (file che verranno importati, eventuali avvisi) e confermerai.</p>
+  <button class="btn primary big" type="submit">Mostra il piano</button>
+</form>
+</div>
+{{end}}

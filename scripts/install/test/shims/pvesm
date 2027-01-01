@@ -1,0 +1,7 @@
+#!/bin/bash
+echo "${0##*/} $*" >>/state/calls
+echo "Name             Type     Status           Total            Used       Available        %"
+case $3 in
+rootdir) echo "local-zfs     zfspool     active  1 1 1 1%"; echo "archivio  dir  active 1 1 1 1%"; echo "spento  dir  inactive 1 1 1 1%" ;;
+vztmpl) echo "local             dir     active  1 1 1 1%" ;;
+esac

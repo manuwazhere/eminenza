@@ -1,0 +1,97 @@
+From c745169e838b5312602be0fe5ec0ad3dcf5ef003 Mon Sep 17 00:00:00 2001
+From: spike <spike@localhost>
+Date: Thu, 10 Dec 2026 13:06:56 +0100
+Subject: [PATCH] keep the banned peer addresses unmapped, so a ban holds for
+ both forms of an IPv4 address
+
+---
+ client.go        |  8 ++++++--
+ client_test.go   | 10 +++++-----
+ peer-ban_test.go | 20 ++++++++++++++++++++++++
+ 3 files changed, 31 insertions(+), 7 deletions(-)
+
+diff --git a/client.go b/client.go
+index 2b8d0aa..ec6ff15 100644
+--- a/client.go
++++ b/client.go
+@@ -1528,7 +1528,9 @@ func (cl *Client) badPeerIPPort(ip net.IP, port int) bool {
+ 	if !ok {
+ 		panic(ip)
+ 	}
+-	if _, ok := cl.badPeerIPs[ipAddr]; ok {
++	// The bans are kept unmapped: an IPv4 address is the same key whether it
++	// comes in 4 or 16 bytes.
++	if _, ok := cl.badPeerIPs[ipAddr.Unmap()]; ok {
+ 		return true
+ 	}
+ 	return false
+@@ -1903,7 +1905,9 @@ func (cl *Client) banPeerIP(ip net.IP) {
+ 		return
+ 	}
+ 	g.MakeMapIfNil(&cl.badPeerIPs)
+-	cl.badPeerIPs[ipAddr] = struct{}{}
++	// Unmapped, as badPeerIPPort looks them up: a.b.c.d and ::ffff:a.b.c.d
++	// are the same peer.
++	cl.badPeerIPs[ipAddr.Unmap()] = struct{}{}
+ 	for t := range cl.torrents {
+ 		for p := range t.conns {
+ 			if p.remoteIp().Equal(ip) {
+diff --git a/client_test.go b/client_test.go
+index e1155ee..c01f654 100644
+--- a/client_test.go
++++ b/client_test.go
+@@ -9,7 +9,6 @@ import (
+ 	"net"
+ 	"net/http"
+ 	"net/http/httptest"
+-	"net/netip"
+ 	"net/url"
+ 	"os"
+ 	"path/filepath"
+@@ -982,10 +981,11 @@ func TestBadPeerIpPort(t *testing.T) {
+ 			2322,
+ 			true,
+ 			func(cl *Client) {
+-				ipAddr, ok := netip.AddrFromSlice(net.ParseIP("10.0.0.1"))
+-				qt.Assert(t, qt.IsTrue(ok))
+-				cl.badPeerIPs = map[netip.Addr]struct{}{}
+-				cl.badPeerIPs[ipAddr] = struct{}{}
++				// Through banPeerIP: the bans are kept unmapped, and
++				// net.ParseIP gives the 16-byte form.
++				cl.lock()
++				cl.banPeerIP(net.ParseIP("10.0.0.1"))
++				cl.unlock()
+ 			},
+ 		},
+ 		{
+diff --git a/peer-ban_test.go b/peer-ban_test.go
+index 645dbcf0..57c56a13 100644
+--- a/peer-ban_test.go
++++ b/peer-ban_test.go
+@@ -45,3 +45,23 @@ func TestBanPeerWithoutIp(t *testing.T) {
+ 	qt.Assert(t, qt.IsTrue(pc.closed.IsSet()))
+ 	cl.banPeerIP(nil)
+ }
++
++// An IPv4 address is the same peer in its 4 and 16-byte forms: a ban by one holds for the other.
++func TestBanPeerIpHoldsForBothIpv4Forms(t *testing.T) {
++	ip := net.IPv4(10, 0, 0, 1)
++	forms := map[string]net.IP{"4 bytes": ip.To4(), "16 bytes": ip.To16()}
++	for bannedForm, banned := range forms {
++		for checkedForm, checked := range forms {
++			t.Run("ban "+bannedForm+", check "+checkedForm, func(t *testing.T) {
++				cl := newTestingClient(t)
++				cl.lock()
++				defer cl.unlock()
++				qt.Check(t, qt.IsFalse(cl.badPeerIPPort(checked, 1234)))
++				cl.banPeerIP(banned)
++				qt.Check(t, qt.IsTrue(cl.badPeerIPPort(checked, 1234)))
++				qt.Check(t, qt.IsFalse(cl.badPeerIPPort(net.IPv4(10, 0, 0, 2), 1234)))
++				qt.Check(t, qt.HasLen(cl.badPeerIPs, 1))
++			})
++		}
++	}
++}
+-- 
+2.47.3
+

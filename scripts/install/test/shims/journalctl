@@ -1,0 +1,2 @@
+#!/bin/bash
+tail -n 15 /state/journal 2>/dev/null

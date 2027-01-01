@@ -1,0 +1,8 @@
+{{/* The bar without its words, where the status says them (the panel and the cards of «Richieste», R18g). */}}
+{{define "barplain"}}{{if .Show}}<div class="dlbar{{if .Blocked}} blocked{{end}}">
+  <svg class="bar" role="progressbar" aria-label="Avanzamento del download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{.Percent}}" aria-valuetext="{{.Text}}" viewBox="0 0 100 4" preserveAspectRatio="none" focusable="false"><rect class="track" width="100" height="4"/><rect class="fill" width="{{.Percent}}" height="4"/></svg>
+</div>{{end}}{{end}}
+{{define "bar"}}{{if .Show}}<div class="dlbar{{if .Blocked}} blocked{{end}}">
+  <svg class="bar" role="progressbar" aria-label="Avanzamento del download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{.Percent}}" aria-valuetext="{{.Text}}" viewBox="0 0 100 4" preserveAspectRatio="none" focusable="false"><rect class="track" width="100" height="4"/><rect class="fill" width="{{.Percent}}" height="4"/></svg>
+  <span class="bartext">{{.Text}}</span>
+</div>{{end}}{{end}}

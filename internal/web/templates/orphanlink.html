@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="onecol">
+<p><a href="orfani">← Orfani</a></p>
+<h1>Collega a un titolo</h1>
+<p class="lead"><strong>{{.Name}}</strong> · hash <code>{{.Hash}}</code></p>
+<p>Cerca il titolo del film o della serie: la pagina che segue mostra il piano (stagione ed episodi di una serie compresi) e chiede la conferma. Se il titolo non è ancora fra le richieste, la richiesta nasce solo alla conferma.</p>
+<form class="torrentform" method="get" action="orfani/{{.Hash}}/collega">
+  <div class="field">
+    <label for="q">Titolo</label>
+    <input id="q" type="text" name="q" value="{{.Q}}" autocomplete="off" spellcheck="false">
+  </div>
+  <p><button class="btn primary" type="submit">Cerca</button> <a class="btn" href="orfani">Annulla</a></p>
+</form>
+{{if .Failed}}<p class="notice error">La ricerca su TMDB non è riuscita: riprova.</p>
+{{else if .Searched}}
+{{if .Results}}
+<ul class="pickgrid">{{range .Results}}<li class="pick">
+  <a class="card" href="{{.Href}}">
+    <div class="poster">{{if .Poster}}<img src="{{poster .Poster}}" srcset="{{posterSet .Poster}}" sizes="(max-width: 600px) 42vw, 180px" alt="" loading="lazy" width="342" height="513">{{else}}<span class="noposter" aria-hidden="true">{{.Title}}</span>{{end}}</div>
+    <span class="meta"><span class="name" title="{{.Title}}">{{.Title}}</span><span class="sub">{{kindLabel .Kind}}{{if .Year}} · {{.Year}}{{end}}</span></span>
+  </a>
+  <a class="btn primary" href="{{.Href}}" aria-label="Scegli {{.Title}}">Scegli</a>
+</li>{{end}}</ul>
+{{else}}<p class="empty">Nessun risultato per «{{.Q}}».</p>{{end}}
+{{end}}
+</div>
+{{end}}

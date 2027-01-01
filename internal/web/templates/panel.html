@@ -1,0 +1,81 @@
+{{/* The panel of a request, in three parts that refresh themselves on their own: the status (its words, the bar, the line of the search, the notices), which changes every second while a torrent downloads, «Dettagli» with the link to the downloads, on its line, and the table of the seasons with the actions, which change seldom and are not swapped when they would be the same (data-nochange, data-fp). The section is the target of «Cerca ora», which gets the whole panel. */}}
+{{define "panel"}}<section id="richiesta" class="panel" aria-label="Stato della richiesta">
+  <div class="pline">
+  {{template "panelstate" .}}
+  {{template "panelmore" .}}
+  </div>
+  {{template "paneltable" .}}
+  {{if not .CanSearch}}<p class="note">Prowlarr non è configurato: la ricerca non è disponibile.</p>{{end}}
+</section>{{end}}
+
+{{define "panelstate"}}<div id="richiesta-stato" class="pfast" hx-get="richieste/{{.Row.Request.ID}}/stato?parte=stato" hx-trigger="every {{if .Fast}}1{{else if or (and .Job .Job.Running) .SpecialsReading}}2{{else}}5{{end}}s" hx-swap="outerHTML" hx-request='{"timeout":10000}' hx-disinherit="hx-request" data-poll>
+  {{if .Resolve}}<a class="pstate pframe k-{{.StatusKey}} resolve" href="{{.Resolve}}">{{.Status}} · Risolvi…</a>{{else}}<p class="pstate pframe k-{{.StatusKey}}">{{.Status}}</p>{{end}}
+  {{template "barplain" .Row.Bar}}
+  {{range .Choose}}{{template "chooseline" .}}{{end}}
+  {{if .Job}}{{if .Job.Running}}<p class="busy" role="status">Ricerca in corso: interroga tutti gli indexer, può volerci qualche minuto.</p>
+  {{else if .Job.Note}}<p class="lastjob" role="status">{{.Job.Summary}}</p>
+  {{else}}<p class="lastjob{{if .Job.Failed}} failed{{end}}" role="status">{{if .Job.At}}{{.Job.At}}{{else}}Ultima ricerca{{end}}: {{.Job.Summary}}</p>{{end}}{{end}}
+  {{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+  {{if .Replacements}}<ul class="replnotes" aria-label="Sostituzioni">{{range .Replacements}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</div>{{end}}
+
+{{/* What there is to choose from, and the way to its list (choice.go). */}}
+{{define "chooseline"}}<div class="chooseline{{if .Beside}} now{{end}}"><span>{{.Text}}</span> <a class="btn{{if .Main}} primary{{end}}" id="{{.ID}}" href="{{.Href}}">{{.Button}}</a></div>{{end}}
+
+{{/* What there is to know beyond the status, in a box that opens (app.js keeps it open when its text changes, and closes it with Escape, × and a click outside); without the script it opens and closes with its button. */}}
+{{define "panelmore"}}<div id="richiesta-dettagli" class="pmore" hx-get="richieste/{{.Row.Request.ID}}/stato?parte=dettagli" hx-trigger="every 5s" hx-swap="outerHTML" data-nochange data-fp="{{.DetailsFP}}" hx-request='{"timeout":10000}' hx-disinherit="hx-request" data-poll>
+  {{if .Details}}<details class="details" id="dettagli">
+    <summary class="btn ghost">Dettagli{{if .Waiting}}<span class="waitdot" aria-hidden="true"></span><span class="sr">, qualcosa è in attesa</span>{{end}}</summary>
+    <div class="detailsbox" role="group" aria-label="Dettagli">
+      <div class="detailshead"><strong>Dettagli</strong><button class="detailsclose" type="button" data-details-close aria-label="Chiudi i dettagli" hidden>×</button></div>
+      {{range .Details}}<h3>{{.Title}}</h3><p>{{.Text}}{{if .Releases}}<a href="richieste/{{$.Row.Request.ID}}/release">Release trovate</a>.{{.After}}{{end}}</p>
+      {{end}}
+    </div>
+  </details>{{end}}
+  {{if .HasTorrent}}<a class="btn ghost" href="download?richiesta={{.Row.Request.ID}}"><span class="wide">Vai al download</span><span class="narrow">Download</span></a>{{end}}
+</div>{{end}}
+
+{{define "paneltable"}}<div id="richiesta-tabella" class="ptail" hx-get="richieste/{{.Row.Request.ID}}/stato?parte=tabella" hx-trigger="every 2s" hx-swap="outerHTML" data-nochange data-fp="{{.TableFP}}" hx-request='{"timeout":10000}' hx-disinherit="hx-request" data-poll>
+  {{if or .Seasons .Specials .SpecialsReading}}
+  <table class="seasons">
+    <caption class="sr">Stagioni richieste</caption>
+    <thead><tr><th scope="col">Stagione</th><th scope="col">Stato</th><th scope="col">Episodi</th>{{if .SeasonActions}}<th scope="col" class="del"><span class="sr">Azioni</span></th>{{end}}</tr></thead>
+    <tbody>
+    {{range .Seasons}}{{$o := $.OpenSeason .}}<tr class="seasonrow"{{if and .Asked .Total}} data-fold="{{$o.ID}}"{{end}}><th scope="row">{{if .Year}}<span class="sr">stagione </span>{{.Number}}<span class="sr">,</span> <span class="syear">{{.Year}}</span>{{else}}{{.Number}}{{end}}</th><td>{{.State}}{{with .ToChoose}} <span class="sub">{{.Text}}</span>{{end}}</td><td>{{.Episodes}}</td>{{if $.SeasonActions}}<td class="del">{{with .ToChoose}}<a class="btn small primary" href="{{choosepath $.Row.Request.ID .}}">Scegli…<span class="sr"> la release della stagione {{.Season}}</span></a> {{end}}{{if .Failed}}<a class="btn small primary" href="richieste/{{$.Row.Request.ID}}/import/risolvi?grab={{.Failed}}">Risolvi…<span class="sr"> l'import della stagione {{.Number}}</span></a>{{else if and $.SeasonDelete .Asked}}<a class="btn small danger-outline" href="richieste/{{$.Row.Request.ID}}/elimina?stagione={{.Number}}">Elimina<span class="sr"> la stagione {{.Number}}</span></a>{{end}}</td>{{end}}</tr>
+    {{if and .Asked .Total}}<tr class="openrow"><td colspan="4">{{template "seasonfold" $o}}</td></tr>{{end}}{{end}}
+    {{with .Specials}}<tr class="openrow"><td colspan="4">{{template "openseason" .}}</td></tr>{{end}}
+    {{if .SpecialsReading}}<tr class="openrow"><td colspan="4"><p class="note" role="status">Speciali: lettura da TMDB…</p></td></tr>{{end}}
+    </tbody>
+  </table>
+  {{end}}
+
+  {{if not .OnlyFollows}}<div class="actions">
+    {{if not .OnlyList}}<form method="post" action="richieste/{{.Row.Request.ID}}/cerca" hx-post="richieste/{{.Row.Request.ID}}/cerca" hx-target="#richiesta" hx-swap="outerHTML">
+      <button class="btn" type="submit"{{if or (not .CanSearch) (and .Job .Job.Running)}} disabled{{end}}>Cerca ora</button>
+    </form>{{end}}
+    <a class="btn" href="richieste/{{.Row.Request.ID}}/release">Release trovate</a>
+    <a class="btn" href="richieste/{{.Row.Request.ID}}/torrent">Aggiungi un torrent…</a>
+    <a class="btn danger-outline" href="richieste/{{.Row.Request.ID}}/elimina">{{if .IsShow}}Elimina tutto…{{else}}Elimina…{{end}}</a>
+  </div>{{end}}
+</div>{{end}}
+
+
+{{/* A season that opens into the list of its episodes. Closed; the list is asked for the first time it is opened, and it is kept (hx-preserve) when the panel refreshes itself, so it does not close every few seconds. */}}
+{{define "openseason"}}<details class="openseason" id="{{.ID}}" hx-preserve="true" hx-get="{{.Src}}" hx-trigger="toggle once" hx-target="#{{.ListID}}" hx-swap="outerHTML">
+  <summary>{{.SummaryText}}</summary>
+  <div class="eplist" id="{{.ListID}}" aria-live="polite"><p class="note">Caricamento delle puntate…</p></div>
+</details>{{end}}
+
+{{/* A season of the table: its row opens this list (app.js makes a button of the number and the year), under the row. Same list as «openseason», without its own summary on show. */}}
+{{define "seasonfold"}}<details class="seasonfold" id="{{.ID}}" hx-preserve="true">
+  <summary class="sr">{{.SummaryText}}</summary>
+  <div class="eplist" id="{{.ListID}}" aria-live="polite" hx-get="{{.Src}}" hx-trigger="toggle from:closest details once" hx-swap="outerHTML"><p class="note">Caricamento delle puntate…</p></div>
+</details>{{end}}
+
+{{define "seasonlist"}}<div class="eplist" id="{{.ListID}}" aria-live="polite">
+  {{if .Empty}}<p class="note">{{.Empty}}</p>{{end}}
+  {{if .Lines}}<ul class="eps">
+  {{range $l := .Lines}}<li{{if .Choose}} class="tochoose"{{end}}><span class="epwho">{{if .Watch}}<button class="epgo" type="button" data-guarda="{{.Watch}}" aria-label="Guarda {{.Code}}" title="Guarda {{.Code}}"><span class="epcode">{{.Code}}</span> {{template "markplay"}} <span class="epname">{{if .Name}}{{.Name}}{{else}}—{{end}}</span></button>{{else}}<span class="epcode">{{.Code}}</span> <span class="epname">{{if .Name}}{{.Name}}{{else}}—{{end}}</span>{{end}}{{if and .State (ne .Key "manual")}} <span class="epstate st-{{.Key}}">{{.State}}</span>{{end}}{{with .Choose}} <span class="epchoose sub">{{.Text}}</span>{{end}}</span> <span class="epair">{{if .Air}}{{.Air}}{{else}}data non nota{{end}}</span> <span class="epact">{{with .Choose}}<a class="btn small primary" href="{{.Href}}">{{.Button}}<span class="sr"> la release di {{$l.Code}}</span></a> {{end}}{{if .Delete}}<a class="btn small danger-outline" href="{{.Delete}}">Elimina<span class="sr"> lo speciale {{.Code}}</span></a>{{else if browseOn}}<a class="btn small" href="{{.Browse}}">Cerca torrent<span class="sr"> {{.Code}}</span></a>{{end}}</span></li>
+  {{end}}</ul>{{end}}
+  {{if .More}}<p><a class="btn small" href="{{.All}}" hx-get="{{.All}}" hx-target="#{{.ListID}}" hx-swap="outerHTML">Mostra tutti<span class="sr"> i {{.Row.Total}} episodi</span></a></p>{{end}}
+</div>{{end}}

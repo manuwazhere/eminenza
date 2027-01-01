@@ -1,0 +1,4 @@
+#!/bin/bash
+echo "${0##*/} $*" >>/state/calls
+[ "$1" = install ] && umount /usr/bin/ffmpeg 2>/dev/null
+exit 0

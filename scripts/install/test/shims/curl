@@ -1,0 +1,14 @@
+#!/bin/bash
+# https: a file of /state/web; http: a GET by hand on the loopback.
+echo "${0##*/} $*" >>/state/calls
+out= url=${!#}
+while (($#)); do [ "$1" = -o ] && out=$2; shift; done
+case $url in
+https://*) cp "/state/web/${url##*/}" "$out" 2>/dev/null || exit 22 ;;
+http://*)
+	a=${url#http://}; hp=${a%%/*}
+	exec 3<>"/dev/tcp/${hp%:*}/${hp##*:}" || exit 7
+	printf 'GET /%s HTTP/1.0\r\nHost: %s\r\n\r\n' "${a#*/}" "$hp" >&3
+	r=$(timeout 5 cat <&3 | tr -d '\r'); [[ $r = *" 200 "* ]] || exit 22
+	printf '%s\n' "${r##*$'\n'$'\n'}" ;;
+esac

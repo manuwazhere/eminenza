@@ -1,0 +1,34 @@
+# A made-up tracker whose rows are groups of torrents (rows attribute and
+# multiple). No real site has these answers.
+id: finto-gruppi
+name: Gruppi finti
+type: public
+links:
+  - https://gruppi-finti.example/
+caps:
+  categorymappings:
+    - {id: 1, cat: TV, desc: Serie}
+  modes:
+    search: [q]
+search:
+  paths:
+    - path: cerca
+      response:
+        type: json
+  rows:
+    selector: $.gruppi
+    attribute: torrent
+    multiple: true
+  fields:
+    _gruppo:
+      selector: ..titolo
+    _nome:
+      selector: nome
+    title:
+      text: "{{ .Result._nome }} ({{ .Result._gruppo }})"
+    download:
+      selector: link
+    category:
+      text: 1
+    seeders:
+      selector: semi

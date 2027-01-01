@@ -1,0 +1,74 @@
+{{/* A value in two pieces, which the wide list puts in a column (view.CutValue; cut in downloads.js does the same at every reading). Whole for a screen reader. */}}
+{{define "dlcut"}}<span class="sr" data-k="{{.Key}}">{{.A}}{{.B}}</span><span class="dlv" data-v="{{.Key}}" aria-hidden="true"><span>{{.A}}</span><span>{{.B}}</span></span>{{end}}
+
+{{define "dlrow"}}<tr data-h="{{.Hash}}" data-acts="{{.Acts}}" class="st-{{.Class}}">
+<td class="c-sel"><input type="checkbox" aria-labelledby="n-{{.Hash}}"></td>
+<th scope="row" class="c-nome"><a class="dlname" id="n-{{.Hash}}" href="download/t/{{.Hash}}" data-k="name">{{.Name}}</a><small class="dlnote" data-k="note">{{.Note}}</small><small class="dlextra"><span data-k="eta">{{.ETA}}</span><span data-k="peers">{{.Peers}}</span><span data-k="ratio">{{.Ratio}}</span><span data-k="added">{{.Added}}</span></small></th>
+<td class="c-dimensione num">{{template "dlcut" cut "size" .Size}}</td>
+<td class="c-avanzamento"><span class="pw"><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="track" width="100" height="4"/><rect class="fill" width="{{.Pct}}" height="4"/></svg><span class="prog" data-k="prog">{{.Progress}}</span></span></td>
+<td class="c-stato"><span class="st" data-k="state">{{.State}}</span><small class="dlnote" data-k="stnote">{{.StateNote}}</small></td>
+<td class="c-giu num" data-label="↓">{{template "dlcut" cut "down" .Down}}</td>
+<td class="c-su num" data-label="↑">{{template "dlcut" cut "up" .Up}}</td>
+<td class="c-eta num">{{template "dlcut" cut "eta" .ETA}}</td>
+<td class="c-peer num">{{template "dlcut" cut "peers" .Peers}}</td>
+<td class="c-rapporto num" data-label="rapporto">{{template "dlcut" cut "ratio" .Ratio}}</td>
+<td class="c-aggiunto num" data-k="added">{{.Added}}</td>
+<td class="c-line" data-k="line">{{.Line}}</td>
+<td class="c-go" aria-hidden="true">›</td>
+</tr>{{end}}
+
+{{define "detail"}}<div class="dlpanel" data-h="{{.Row.Hash}}" data-tab="{{.Tab}}">
+  <header class="dlpanelhead">
+    <div class="dlpaneltitle">
+      <h2>{{.Row.Name}}</h2>
+      <p class="dlpanelstate"><span class="st st-{{.Row.Class}}">{{.Row.State}}</span>{{with .Row.StateNote}} <span class="sub">({{.}})</span>{{end}} <span class="sub">{{.Row.Progress}}{{with .Row.Down}} · ↓ {{.}}{{end}}{{with .Row.Up}} · ↑ {{.}}{{end}}{{with .Row.ETA}} · {{.}}{{end}}</span></p>
+    </div>
+    {{with .Pieces}}<svg class="pieces" viewBox="0 0 100 8" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Pezzi del torrent: più verde dove ci sono più pezzi completi, grigio dove non ce n'è nessuno" focusable="false"><title>Pezzi: più verde dove ci sono più pezzi completi, grigio dove non ce n'è nessuno</title><rect class="track" width="100" height="8"/>{{range .}}<rect class="{{.Class}}{{if .Level}} l{{.Level}}{{end}}" x="{{.X}}" width="{{.W}}" height="8"/>{{end}}</svg>{{end}}
+    <div class="dlpanelacts" data-h="{{.Row.Hash}}">
+      {{range split .Row.Acts}}<button type="button" class="btn small" data-run="{{.}}">{{actLabel .}}</button>{{end}}
+      {{if .Retiring}}<a class="btn small danger-outline" href="download/elimina?h={{.Row.Hash}}">Rimuovi subito…</a>
+      {{else if .Orphan}}<a class="btn small danger-outline" href="orfani/{{.Row.Hash}}/rimuovi">Rimuovi…</a>
+      {{else}}<a class="btn small danger-outline" href="download/elimina?h={{.Row.Hash}}">Elimina…</a>{{end}}
+      <button type="button" class="btn small ghost dlclose" data-close aria-label="Chiudi il dettaglio">Chiudi</button>
+    </div>
+  </header>
+  <div class="dltabrow">
+    <nav class="tabs dltabs" aria-label="Schede del dettaglio">
+    {{range .Tabs}}<a href="download/t/{{$.Row.Hash}}?scheda={{.Key}}" data-tab="{{.Key}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}{{if eq .Key "file"}} <span class="count">{{len $.Files}}</span>{{else if eq .Key "peer"}} <span class="count">{{len $.Peers}}</span>{{else if eq .Key "tracker"}} <span class="count">{{len $.Trackers}}</span>{{end}}</a>{{end}}
+  </nav>
+    {{if or .RequestID .Manual .Orphan}}<span class="dllinks">
+      {{if .RequestID}}<a class="btn small" href="richieste/{{.RequestID}}">Apri la richiesta</a>{{end}}
+      {{if .Orphan}}<a class="btn small" href="orfani">Orfani</a>{{with .OrphanLink}} <a class="btn small" href="{{.}}">Collega a una richiesta…</a>{{end}}{{end}}
+      {{if .Manual}}<a class="btn small" href="download/collega?h={{.Row.Hash}}">Collega a una richiesta…</a>{{end}}
+    </span>{{end}}
+  </div>
+  <div class="dlpanelbody" data-scroll>
+  {{if eq .Tab "generale"}}
+    <dl class="kv">{{range .General}}<dt>{{.Key}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
+  {{else if eq .Tab "file"}}
+    {{if .Files}}<div class="tablewrap"><table class="dlfiles dlfilestab">
+      <caption class="sr">File del torrent</caption>
+      <colgroup><col class="c-nome"><col class="c-dimensione"><col class="c-fatto"><col class="c-restante"><col class="c-avanzamento"></colgroup>
+      <thead><tr><th scope="col">File</th><th scope="col">Dimensione</th><th scope="col" class="c-fatto">Scaricato</th><th scope="col" class="c-restante">Restante</th><th scope="col">Avanzamento</th></tr></thead>
+      <tbody>{{range .Files}}<tr{{if .Skipped}} class="skipped"{{end}}><th scope="row">{{.Name}}{{if .Skipped}} <small>(non scaricato)</small>{{end}}</th><td>{{.Size}}</td><td class="c-fatto">{{.Done}}</td><td class="c-restante">{{.Left}}</td>
+        <td class="c-avanzamento"><span class="pw"><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="track" width="100" height="4"/><rect class="fill" width="{{.Pct}}" height="4"/></svg><span class="prog">{{.Progress}}</span></span></td></tr>{{end}}</tbody>
+    </table></div>
+    {{else}}<p class="empty">Nessun file ancora: arrivano con i metadati.</p>{{end}}
+  {{else if eq .Tab "peer"}}
+    {{range .PeerNote}}<p class="note">{{.}}</p>{{end}}
+    {{if .Peers}}<div class="tablewrap"><table class="dlfiles dlpeerstab">
+      <caption class="sr">Peer collegati</caption>
+      <colgroup><col class="c-indirizzo"><col class="c-client"><col class="c-avanzamento"><col class="c-giu"><col class="c-su"><col class="c-origine"><col class="c-rete"><col class="c-ricevuti"><col class="c-inviati"></colgroup>
+      <thead><tr><th scope="col">Indirizzo</th><th scope="col">Client</th><th scope="col">Avanzamento</th><th scope="col">↓</th><th scope="col">↑</th><th scope="col" class="c-origine">Origine</th><th scope="col" class="c-rete">Rete</th><th scope="col" class="c-ricevuti">Ricevuti</th><th scope="col" class="c-inviati">Inviati</th></tr></thead>
+      <tbody>{{range .Peers}}<tr><th scope="row" class="c-indirizzo" title="{{.Addr}}"><code>{{.Addr}}</code></th><td class="c-client" title="{{.Client}}">{{.Client}}</td>
+        <td class="c-avanzamento"><span class="pw"><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="track" width="100" height="4"/><rect class="fill" width="{{.Pct}}" height="4"/></svg><span class="prog">{{.Progress}}</span></span></td>
+        <td class="c-giu">{{.Down}}</td><td class="c-su">{{.Up}}</td><td class="c-origine">{{.Source}}</td><td class="c-rete">{{.Network}}</td><td class="c-ricevuti">{{.Received}}</td><td class="c-inviati">{{.Sent}}</td></tr>{{end}}</tbody>
+    </table></div>
+    {{else}}<p class="empty">Nessun peer collegato.</p>{{end}}
+  {{else}}
+    {{if .Trackers}}<ul class="dltrackers">{{range .Trackers}}<li><code>{{.URL}}</code>{{if .State}} <span class="note">{{.State}}</span>{{end}}</li>{{end}}</ul>
+    {{else}}<p class="empty">Nessun tracker: i peer arrivano da DHT e PEX.</p>{{end}}
+    <p class="note">Quando è stato l'ultimo annuncio, e semi e peer secondo il tracker, non è ancora disponibile.</p>
+  {{end}}
+  </div>
+</div>{{end}}

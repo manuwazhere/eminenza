@@ -1,0 +1,165 @@
+/* The look of Eminenza in one place: colors, spacing, radii, sizes. Change them
+   here and nowhere else; app.css only uses these variables.
+
+   Six themes (UI_THEME, message 678): the server writes the one in force on <html> (data-theme). :root is «Blu notte», the
+   default; each of the others, at the end of the file, says its seven colors and what it wants different of the rest: all that
+   is derived below follows by itself. theme_test.go works out the contrasts of every pair for every theme. */
+:root {
+  color-scheme: dark;   /* for every theme: without it Samsung Internet darkens the page by itself */
+
+  /* the seven colors of a theme */
+  --bg: #13213a;
+  --surface: #1c2d4c;
+  --surface-2: #273b60;
+  --line: #354d78;
+  --muted: #a5b3cd;
+  --accent: #3f68aa;        /* the main one; three more are derived from it below */
+  --accent-warm: #ecb94c;   /* the second color, sparingly: the name, a mark of a list, the dot of the hero, the filter in use, the frame of the main button */
+
+  /* the rest */
+  --text: #e8ebf2;
+  --accent-strong: color-mix(in oklch, var(--accent) 88%, white);     /* active states and the full marks, with --accent-ink on it */
+  --accent-text: color-mix(in oklch, var(--accent) 45%, white);       /* links and colored words, readable on the dark background */
+  --accent-soft: color-mix(in oklch, var(--accent) 30%, var(--surface)); /* the background of pills and selected filters */
+  --icon-bg: var(--bg);     /* the square of the icon of the site: the background of the page, so that the E (--accent-warm) on it has the contrast of the name in the header */
+  --accent-ink: #ffffff;    /* the text on --accent-strong */
+  --ok: #5aa88a;            /* the green of "available": a muted sage */
+  --ok-ink: #05241a;        /* the text on a full --ok */
+  --ok-soft: color-mix(in srgb, var(--ok) 22%, var(--surface));  /* the tint of "partly available", with the frame of --ok */
+  --ok-text: color-mix(in srgb, var(--ok) 45%, white);           /* the words on that tint */
+  --warn: var(--accent-warm);
+  --warn-ink: #2a1d00;
+  --bad: #ff8c8c;
+  --bad-ink: #280808;
+  --no: #b8746f;      /* the muted red of a release refused for good in «Release trovate» (message 424): in the family of the badges like the sage --ok, quieter than --bad, since a search has many such rows */
+  --no-ink: #200808;  /* the text on a full --no: 5.2:1 */
+  --shade: color-mix(in srgb, var(--bg) 35%, black);              /* the dark of the shadows: black with some of the theme */
+  --shadow: color-mix(in srgb, var(--shade) 60%, transparent);
+  --ghost-bg: rgb(255 255 255 / .08);    /* a secondary button: it does not depend on the picture behind it */
+  --ghost-line: rgb(255 255 255 / .33);
+  --hero-text-shadow: color-mix(in srgb, var(--shade) 75%, transparent);   /* the soft shadow under the words over the picture of the hero */
+  --hero-ctl-bg: color-mix(in srgb, var(--shade) 60%, transparent);        /* the pill behind the dots and the pause of the hero */
+  --hero-dot: rgb(255 255 255 / .5);
+  --hero-dot-on: var(--accent-warm);
+  --mask-dim: rgb(0 0 0 / .25);   /* the end of the penumbra at the edge of a row: a quarter of the opacity, not nothing */
+  --mask-on: #000000;   /* the opaque end of the fade at the edge of a row: only its alpha matters */
+  --scroll-thumb: color-mix(in srgb, var(--line) 80%, var(--muted));  /* scroll bars: thin and quiet */
+  --scroll-track: transparent;
+
+  /* spacing (a scale: use these, not loose numbers) */
+  --s1: .25rem;
+  --s2: .5rem;
+  --s3: .75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --gutter: clamp(16px, 3vw, 56px);  /* the side margin: narrow on a phone, wider on a big screen */
+  /* the one width of the column of a title from 701 px (R20c): the synopsis, the panel and the boxes of the form; the row of the buttons of a show
+     with «Dettagli» measured 602 px in Chromium (Roboto) and about 631 in Safari (1 December): 40rem (640 px) holds it with a few pixels to spare, and
+     «Elimina tutto…» stays on the right edge (R22a, after 42rem of R21a, which left a gap before it); a narrower window makes the column narrower still */
+  --colw: 40rem;
+
+  /* the height of every control (a chip, a button, the search, a menu): 30 px; the finger gets an invisible extension to 44 */
+  --field-h: 2.625rem; /* the fields of the page of the first start alone, as in its drawing (message 687) */
+  --ctl-h: 1.875rem;
+  /* the side padding of a control with words (a field, a button, a chip, a tab, an item of a menu): 10 px */
+  --ctl-pad: .625rem;
+  --ctl-lift: 1px; /* the text of a control half a pixel up, within its height: 1 px of padding at the bottom (R13) */
+  --ctl-drop: 0px; /* the padding at the top that takes that pixel with a finger (R18f) */
+  --opt-h: 2rem; /* a row of the open list of a menu */
+
+  /* the arrow of what opens and closes, used as a mask (the color is of who uses it) */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9.5l6 6l6-6' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  /* radii */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius: 8px;
+  --radius-pill: 999px;   /* only for what is a circle: the buttons with an icon alone, the dots, the thumb of a scroll bar */
+  --radius-bar: 4px;      /* the high bars (the list of the downloads, the pieces): rectangles just smoothed, in proportion to the buttons */
+  --radius-bar-thin: 2px; /* the thin ones (the page of a title, the cards, «Continua a guardare», the player) */
+  --radius-ctl: var(--radius);  /* every control with words in it: the same corner as the posters */
+
+  /* sizes */
+  --h1-size: clamp(1.35rem, 1.1rem + 1vw, 1.6rem);  /* the title of a page and the name in the header: one size */
+  /* no maximum width for the content: the page scales in how it uses the space, not in the size of the text; the side margin is --gutter at every width, the header's */
+  --hero-h: clamp(420px, 62vh, 720px);              /* the hero of the home */
+  --hero-overlap: clamp(80px, 12vh, 120px);          /* how much the rows go over its bottom */
+  --bar-h: .5rem;     /* the progress bar of a download */
+
+  /* type */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* with a finger (Brave and Internet Samsung on Android): the pixel of padding at the top, not at the bottom: the text of the controls 1 px lower than
+   with a mouse, the height the same (R18f) */
+@media (pointer: coarse) {
+  :root { --ctl-lift: 0px; --ctl-drop: 1px; }
+  :root { --opt-h: 2.75rem; }
+}
+
+:root[data-theme="ardesia"] {
+  --bg: #182030;
+  --surface: #222c3f;
+  --surface-2: #2d3950;
+  --line: #3b4963;
+  --muted: #a6b0c4;
+  --accent: #476a9f;
+  --accent-warm: #e6b650;
+}
+
+:root[data-theme="petrolio"] {
+  --bg: #10262b;
+  --surface: #19343a;
+  --surface-2: #24444b;
+  --line: #32575f;
+  --muted: #9db5b9;
+  --accent: #27717d;
+  --accent-warm: #eca06a;
+  --ok: #86b95e;     /* the sage is too near to this accent: a green with more yellow */
+  --warn: #e6c34a;   /* and the copper is not a warning */
+}
+
+:root[data-theme="prugna"] {
+  --bg: #241b2e;
+  --surface: #32273f;
+  --surface-2: #413452;
+  --line: #544468;
+  --muted: #b4a9c0;
+  --accent: #7d5ba6;
+  --accent-warm: #e8bd5a;
+}
+
+:root[data-theme="grafite"] {
+  --bg: #1f1e1d;
+  --surface: #2b2a28;
+  --surface-2: #383634;
+  --line: #4a4744;
+  --muted: #b3aea7;
+  --accent: #7a6a55;
+  --accent-warm: #e6b04a;
+  --accent-strong: color-mix(in oklch, var(--accent) 91%, white);   /* at 88% white on it is 4.1:1 */
+}
+
+/* Here everything is green, so what a state means is said by a sign too: see the marks of the states in app.css. */
+:root[data-theme="terminale"] {
+  --bg: #04110a;
+  --surface: #08200f;
+  --surface-2: #0d2f18;
+  --line: #14502a;
+  --muted: #6fc48b;
+  --accent: #1f7a44;
+  --accent-warm: #35f27a;
+  --accent-strong: color-mix(in oklch, var(--accent) 90%, white);   /* at 88% white on it is 4.2:1 with nothing to spare */
+  --text: #c9ffd9;
+  --ok: #5ccfa0;     /* towards the blue, away from the green of the page */
+  --warn: #e6c34a;
+  /* the letters of a terminal, those that the system has: nothing is downloaded. And sharp corners, for the round buttons too. */
+  --font: ui-monospace, SFMono-Regular, Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", monospace;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius: 0px;
+  --radius-pill: 0px;
+  --radius-bar: 0px;
+  --radius-bar-thin: 0px;
+}

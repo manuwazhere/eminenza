@@ -1,0 +1,22 @@
+{{define "content"}}
+<div class="onecol">
+<h1>Risolvi l'import</h1>
+<p class="lead">{{.Name}}</p>
+<p class="sub">{{.Title}}</p>
+{{if .Note}}<p class="notice">{{.Note}}</p>{{end}}
+<p class="note">Ogni strada mostra prima il suo piano: nulla cambia finché non lo confermi.</p>
+<ul class="ways">
+{{range .Ways}}<li>
+  <form class="fallito" method="post" action="richieste/{{$.ID}}/import/piano" hx-post="richieste/{{$.ID}}/import/piano" hx-target="body" hx-swap="innerHTML show:window:top" hx-sync="body:replace">
+    <input type="hidden" name="grab" value="{{$.Grab}}"><input type="hidden" name="azione" value="{{.Action}}"><input type="hidden" name="ritorno" value="{{$.Self}}">
+    <button class="btn{{if .Danger}} danger{{end}}" type="submit"{{if .Unavailable}} disabled{{end}}>{{.Label}}</button>{{if .Recommended}} <span class="badge rec">consigliata</span>{{end}}
+  </form>
+  {{if .Recommended}}<p class="help"><strong>Perché:</strong> {{.Why}}.</p>{{end}}
+  {{range .Lines}}<p class="help">{{.}}</p>{{end}}
+  {{if .Unavailable}}<p class="note">Non disponibile: {{.Unavailable}}.</p>{{end}}
+</li>{{end}}
+</ul>
+<p class="choices"><a class="btn" href="{{.List}}">Torna alle release</a> <a class="btn" href="{{.Back}}">Vai alla richiesta</a></p>
+<template data-window="plan"></template>
+</div>
+{{end}}

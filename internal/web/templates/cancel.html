@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="onecol">
+{{if eq .Stage "fatto"}}
+<h1>Scelta annullata</h1>
+<p class="lead">{{.Name}}</p>
+<ul class="plan">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>
+<p class="choices"><a class="btn primary" href="{{.List}}">Torna alle release</a> <a class="btn" href="{{.Back}}">Vai alla richiesta</a></p>
+{{else}}
+<h1>Annullare questa scelta?</h1>
+<p class="lead">{{.Name}}</p>
+{{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+<section class="planbox" aria-label="Cosa succede">
+  <p class="planhead">{{.Plan.Heading}}</p>
+  {{range .Plan.Sections}}
+  <h2>{{.Title}}</h2>
+  {{if .Lines}}<ul class="plan{{if .Bullets}} bullets{{end}}">{{range .Lines}}<li>{{.}}</li>{{end}}</ul>{{end}}
+  {{range .Live}}<p class="note">{{.}}</p>{{end}}
+  {{end}}
+</section>
+<p class="note">Il piano resta valido per 20 minuti. Nulla è stato tolto o cambiato finché non confermi.</p>
+<form class="confirm" method="post" action="richieste/{{.ID}}/release/annulla/conferma">
+  <input type="hidden" name="piano" value="{{.Token}}"><input type="hidden" name="ritorno" value="{{.Return}}">
+  <button class="btn danger" type="submit">Annulla scelta</button>
+  <a class="btn" href="{{.Return}}">Indietro</a>
+</form>
+{{end}}
+<template data-window="{{if eq .Stage "fatto"}}done{{else}}plan{{end}}"></template>
+</div>
+{{end}}

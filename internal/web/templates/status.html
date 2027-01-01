@@ -1,0 +1,73 @@
+{{define "content"}}
+<div class="sthead{{if not .Health.OK}} st-look{{end}}">
+  <span class="stmark" aria-hidden="true">{{if .Health.OK}}✓{{else}}!{{end}}</span>
+  <div class="stwords">
+    <h1><span class="sr">Stato: </span>{{.Health.Title}}</h1>
+    <p>{{units .Health.Line}} Controllato {{.Clock}}.</p>
+  </div>
+  <a class="btn primary" href="stato">Ricontrolla</a>
+</div>
+{{with .Health.Problems}}<ul class="stprobs" aria-label="Da guardare">
+  {{range .}}<li><span class="stbang" aria-hidden="true">!</span><span>{{if .What}}<strong>{{.What}}</strong>: {{end}}{{units .Why}}{{if .Link}} <a href="{{.Link}}">{{.Go}}</a>{{end}}</span></li>
+  {{end}}</ul>
+{{end}}
+{{if .Facts}}<dl class="stfacts n{{len .Facts}}">
+  {{range .Facts}}<div class="stbox stfact"><dt>{{.Name}}</dt><dd class="stnum">{{units .Value}}</dd>
+    {{if ge .Bar 0}}<dd class="stbar" aria-hidden="true"><svg viewBox="0 0 100 1" preserveAspectRatio="none"><rect width="{{.Bar}}" height="1"/></svg></dd>{{end}}<dd class="stnote">{{units .Note}}</dd></div>
+  {{end}}</dl>
+{{end}}
+<div class="stcols">
+  <div class="stcol">
+    <section class="stbox" aria-labelledby="h-conn">
+      <h2 id="h-conn">Connessioni</h2>
+      <ul class="conns">
+      {{range .Connections}}<li class="conn c-{{.Status}}"><span class="dot" aria-hidden="true"></span><strong>{{.Name}}</strong> <span class="cstate">{{.State}}</span>{{range .Lines}}
+        <span class="cline">{{units .}}</span>{{end}}</li>
+      {{end}}</ul>
+    </section>
+    <section class="stbox" aria-labelledby="h-next">
+      <h2 id="h-next">Prossime ricerche</h2>
+      {{if .UpcomingNote}}<p class="note">{{.UpcomingNote}}</p>{{end}}
+      {{if .Upcoming}}{{template "stnext" .Upcoming}}
+      {{with .UpcomingRest}}<details class="stmore"><summary>Altre {{len .}} ricerche</summary>
+      {{template "stnext" .}}</details>{{end}}
+      {{if .UpcomingMore}}<p class="note">E altre {{.UpcomingMore}}{{if .UpcomingRest}} dopo queste{{end}}.</p>{{end}}
+      {{end}}
+    </section>
+  </div>
+  <div class="stcol">
+    <section class="stbox" aria-labelledby="h-rounds">
+      <h2 id="h-rounds">Giri automatici</h2>
+      <dl class="strounds">{{range .Rounds}}<div class="stround{{if .Failed}} st-failed{{end}}"><dt>{{.Name}}</dt>{{if .When}}<dd class="stwhen">{{.When}}</dd>{{end}}<dd>{{if .Off}}<strong>{{if .Failed}}fermo{{else}}spento{{end}}</strong>: {{else if .Failed}}<strong>non riuscito</strong>: {{end}}{{if .None}}ancora nessun giro da quando l'app è partita{{else}}{{units .Summary}}{{end}}</dd></div>{{end}}</dl>
+    </section>
+    <div class="stbox stapp">
+      <section aria-labelledby="h-app">
+        <h2 id="h-app">Programma</h2>
+        <dl class="stkv strows">{{range .App}}<div><dt>{{.Name}}</dt><dd>{{units .Value}}</dd></div>{{end}}</dl>
+      </section>
+      {{if .Player}}<section class="stplayer" aria-labelledby="h-player">
+        <h3 id="h-player">Player</h3>
+        <dl class="stkv strows">{{range .Player}}<div><dt>{{.Name}}</dt><dd>{{units .Value}}</dd></div>{{end}}</dl>
+        {{range .PlayerNotes}}<p class="note">{{units .}}</p>
+        {{end}}</section>{{end}}
+    </div>
+  </div>
+</div>
+
+<section class="stconf" aria-labelledby="h-cfg">
+  <h2 id="h-cfg">Configurazione in uso</h2>
+  <div class="stgroups">
+  {{range .Config}}<details class="stgroup"><summary><span class="stname">{{.Short}}</span> <span class="stcount">{{len .Rows}}<span class="sr"> voci</span></span></summary>
+    <h3>{{.Title}}</h3>
+    <dl class="stkv">{{range .Rows}}<div><dt><code>{{.Name}}</code></dt><dd>{{units .Value}}</dd></div>{{end}}</dl>
+  </details>
+  {{end}}</div>
+  <p class="note">I segreti (token, password, chiavi) non compaiono mai: si dice solo se sono impostati. {{if .SettingsOn}}Molte voci si cambiano nella pagina <a href="impostazioni">Impostazioni</a>, le altre con le variabili d'ambiente e il riavvio.{{else}}Si cambiano con le variabili d'ambiente e il riavvio.{{end}}</p>
+</section>
+{{end}}
+
+{{define "stnext"}}<table class="stnext">
+        <caption class="sr">Prossime ricerche automatiche</caption>
+        <thead class="sr"><tr><th scope="col">Richiesta</th><th scope="col">Voce</th><th scope="col">Quando</th></tr></thead>
+        <tbody>{{range .}}<tr><th scope="row"><a href="richieste/{{.RequestID}}">{{.Title}}</a></th><td>{{.Item}}{{if .Note}} <span class="sub">{{units .Note}}</span>{{end}}</td><td>{{.When}}</td></tr>{{end}}</tbody>
+      </table>{{end}}

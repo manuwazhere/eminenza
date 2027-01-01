@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <title>Keys</title>
+    <item>
+      <title>Film.Uno.2001.iTA.1080p.WEB-DL-GRP</title>
+      <comments>https://tracker.example/torrents/1</comments><guid>https://tracker.example/torrent/download/1.TOKEN0123456789abcdef</guid>
+      <enclosure url="http://prowlarr.test/1/download?apikey=APIKEY0123456789&amp;link=1" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+    </item>
+    <item>
+      <title>Film.Due.2002.iTA.1080p.WEB-DL-GRP</title>
+      <comments>https://tracker.example/details.php?id=2&amp;passkey=TOKEN0123456789abcdef</comments><guid>https://tracker.example/details.php?id=2&amp;rsskey=TOKEN0123456789abcdef</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=2&amp;passkey=TOKEN0123456789abcdef" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+    </item>
+    <item>
+      <title>Film.Tre.2003.iTA.1080p.WEB-DL-GRP</title>
+      <guid>https://tracker.example/dl/3/TOKEN0123456789abcdef</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=3" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="infohash" value="3333333333333333333333333333333333333333" />
+    </item>
+    <item>
+      <title>Film.Quattro.2004.iTA.1080p.WEB-DL-GRP</title>
+      <guid>https://tracker.example/torrent/4/Film-Quattro-Download/</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=4" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+    </item>
+  </channel>
+</rss>

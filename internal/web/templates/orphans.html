@@ -1,0 +1,34 @@
+{{define "content"}}
+<h1>Torrent orfani</h1>
+<p class="lead">{{if .Engine}}Torrent del motore che non appartengono a nessuna richiesta: quelli aggiunti a mano e quelli di {{appName}} rimasti senza richiesta.{{else}}Torrent presenti nella categoria di {{appName}} che non appartengono a nessuna richiesta.{{end}} Non vengono toccati né collegati da soli. Il suggerimento è solo un aiuto: ogni collegamento mostra prima il piano e chiede conferma.</p>
+{{if .Failed}}<p class="notice error">{{.Failed}}</p>
+{{else if not .Rows}}<p class="empty">Nessun torrent orfano: tutti quelli {{if .Engine}}del motore{{else}}della categoria{{end}} appartengono a una richiesta.</p>
+{{else}}
+<p class="note">Elenco letto alle {{.At}}; i suggerimenti vengono cercati su TMDB quando apri la pagina.</p>
+<ul class="orphans">
+{{range .Rows}}<li class="orphan">
+  <p class="oname">{{.Name}}</p>
+  <p class="sub">{{.Size}} · {{.Percent}}% · hash <code>{{.Hash}}</code></p>
+  {{if .Match}}
+  <p>Suggerimento: <strong>{{.Title}}</strong>, {{if .IsShow}}serie{{else}}film{{end}}{{if .RequestID}} (richiesta {{.RequestID}}){{else}}, non ancora richiesto{{end}}{{if .Target}} · il nome dice {{.Target}}{{end}}</p>
+  {{if .Direct}}
+  <form method="post" action="{{if .RequestID}}richieste/{{.RequestID}}/torrent{{else}}titolo/{{.Kind}}/{{.TMDBID}}/torrent{{end}}">
+    <input type="hidden" name="hash" value="{{.Hash}}"><input type="hidden" name="tipo" value="{{.Tipo}}">
+    {{if .IsShow}}<input type="hidden" name="stagione" value="{{.Season}}"><input type="hidden" name="episodi" value="{{.Episodes}}">{{end}}
+    <button class="btn primary small" type="submit">{{if .RequestID}}Collega a questa richiesta…{{else}}Richiedi e collega…{{end}}</button>
+  </form>
+  {{else}}
+  <a class="btn primary small" href="{{if .RequestID}}richieste/{{.RequestID}}/torrent{{else}}titolo/{{.Kind}}/{{.TMDBID}}/torrent{{end}}?hash={{.Hash}}">Scegli la stagione e collega…</a>
+  {{end}}
+  {{end}}
+  {{range .Cands}}<p class="sub">Candidato: <a href="{{.Href}}">{{.Label}}</a></p>{{end}}
+  {{if .Note}}<p class="sub">{{.Note}}</p>{{end}}
+  {{if not .Match}}{{if not .Cands}}{{if not .Manual}}{{if not .Blocked}}<p class="sub">Nessun suggerimento: cerca il titolo in alto, aprilo e usa «Aggiungi un torrent a mano» con questo hash.</p>{{end}}{{end}}{{end}}{{end}}
+  {{if or .Manual $.CanRemove}}<div class="oacts">
+    {{if .LinkHref}}<a class="btn small" href="{{.LinkHref}}">Collega a un titolo…</a>{{end}}
+    <a class="btn small" href="{{if .RemoveHref}}{{.RemoveHref}}{{else}}orfani/{{.Hash}}/rimuovi{{end}}">Rimuovi…</a>
+  </div>{{end}}
+</li>{{end}}
+</ul>
+{{end}}
+{{end}}

@@ -1,0 +1,4 @@
+#!/bin/bash
+# Only one user exists in the namespace of the tests: the change is written down.
+echo "${0##*/} $*" >>/state/calls
+[ ! -e /state/chown-fails ]

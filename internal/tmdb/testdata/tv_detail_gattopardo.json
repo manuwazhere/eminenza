@@ -1,0 +1,20 @@
+{
+  "id": 225399,
+  "name": "Il Gattopardo",
+  "original_name": "Il Gattopardo",
+  "original_language": "it",
+  "overview": "Sicilia, 1860.",
+  "first_air_date": "2025-03-05",
+  "number_of_seasons": 1,
+  "number_of_episodes": 6,
+  "status": "Ended",
+  "external_ids": {"tvdb_id": 439776},
+  "alternative_titles": {"results": [
+    {"iso_3166_1": "IT", "title": "Il gattopardo", "type": ""}
+  ]},
+  "translations": {"translations": [
+    {"iso_3166_1": "IT", "iso_639_1": "it", "data": {"name": "Il Gattopardo"}},
+    {"iso_3166_1": "DE", "iso_639_1": "de", "data": {"name": "Der Leopard"}},
+    {"iso_3166_1": "US", "iso_639_1": "en", "data": {"name": "The Leopard"}}
+  ]}
+}

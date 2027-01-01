@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <title>Glued</title>
+    <item>
+      <title>Film.Uno.2001.iTA.1080p.WEB-DL-GRP</title>
+      <guid>https://tracker.example/t/193</guid><size>3456697054</size>
+      <enclosure url="http://prowlarr.test/1/download?link=193" length="3456697054" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="193" />
+    </item>
+    <item>
+      <title>Film.Due.2002.iTA.1080p.WEB-DL-GRP</title>
+      <guid>https://tracker.example/t/58</guid><size>3456697054</size>
+      <enclosure url="http://prowlarr.test/1/download?link=58" length="3456697054" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="58" />
+    </item>
+  </channel>
+</rss>

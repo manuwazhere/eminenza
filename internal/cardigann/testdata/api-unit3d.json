@@ -1,0 +1,13 @@
+{"data": [
+  {"type": "torrent", "id": "123", "attributes": {"name": "Il Film 2024 1080p WEB-DL ITA ENG", "category_id": 1,
+    "size": 1234567890, "num_file": 1, "files": [{"index": 0, "name": "Il.Film.2024.mkv", "size": 1234567890}],
+    "freeleech": "0%", "double_upload": false, "internal": 0, "featured": false, "seeders": 10, "leechers": 1,
+    "created_at": "2024-05-01T10:00:00.000000Z", "download_link": "https://unit3d-finto.example/torrent/download/123.chiave",
+    "details_link": "https://unit3d-finto.example/torrents/123"}},
+  {"type": "torrent", "id": "124", "attributes": {"name": "La Serie S01 2024 1080p ITA", "category_id": 2,
+    "size": 5368709120, "num_file": 8, "freeleech": "100%", "double_upload": true, "internal": false, "featured": true,
+    "seeders": 3, "leechers": 0, "created_at": "2024-05-02T22:30:15Z", "download_link": "https://unit3d-finto.example/torrent/download/124.chiave",
+    "details_link": "https://unit3d-finto.example/torrents/124"}}
+],
+"links": {"first": "https://unit3d-finto.example/api/torrents/filter?page=1", "last": null, "prev": null, "next": null},
+"meta": {"current_page": 1, "from": 1, "per_page": 100, "to": 2}}

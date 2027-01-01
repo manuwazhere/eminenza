@@ -1,0 +1,43 @@
+# A made-up tracker for the test of `indexer try`: no real site has these pages.
+id: prova
+name: Sito di prova
+language: it-IT
+type: public
+encoding: UTF-8
+links:
+  - https://prova.example/
+caps:
+  categorymappings:
+    - {id: film, cat: Movies, desc: "Film"}
+  modes:
+    search: [q]
+search:
+  paths:
+    - path: "cerca/{{ .Keywords }}/"
+  keywordsfilters:
+    - name: re_replace
+      args: ["\\s+", "-"]
+    - name: tolower
+  rows:
+    selector: ul.lista > li
+  fields:
+    category:
+      text: film
+    title:
+      selector: a.nome
+    details:
+      selector: a.nome
+      attribute: href
+    download:
+      selector: a.nome
+      attribute: href
+    size:
+      selector: span.dim
+    seeders:
+      selector: span.semi
+    leechers:
+      selector: span.peer
+download:
+  selectors:
+    - selector: a[href^="magnet:"]
+      attribute: href

@@ -1,0 +1,76 @@
+# A made-up tracker with a JSON API for the tests: no real site has these
+# answers.
+id: finto-json
+name: JSON finto
+language: it-IT
+type: public
+links:
+  - https://json-finto.example/
+caps:
+  categorymappings:
+    - {id: 201, cat: Movies/HD, desc: "Film HD"}
+    - {id: 202, cat: Movies/SD, desc: "Film"}
+  modes:
+    search: [q]
+settings:
+  - {name: apiurl, type: text, label: API, default: api-finto.example}
+  - {name: autore, type: text, label: Autore}
+search:
+  paths:
+    - path: "http://{{ .Config.apiurl }}/q.php?q={{ .Keywords }}"
+      response:
+        type: json
+        noResultsMessage: nessun risultato
+  rows:
+    selector: "risultati.lista{{ if .Config.autore }}:has(utente:contains({{ .Config.autore }})){{ else }}{{ end }}:not(nascosto)"
+    count:
+      selector: risultati.totale
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: cat
+    _nome:
+      selector: nome
+    _tag:
+      selector: tag
+    _stato:
+      selector: verificato
+      case:
+        "True": si
+        "*": no
+    title:
+      text: "{{ .Result._nome }} [{{ .Result._tag }}|{{ .Result._stato }}]"
+    details:
+      text: "{{ .Config.sitelink }}t/{{ .Result._id }}"
+    infohash:
+      selector: hash
+    imdbid:
+      selector: imdb
+    date:
+      selector: aggiunto
+    size:
+      selector: dim
+    seeders:
+      selector: semi
+    leechers:
+      selector: peer
+    grabs:
+      selector: "statistiche['presi']"
+download:
+  before:
+    path: api/info
+    inputs:
+      id: "{{ re_replace .DownloadUri.AbsolutePath \"/info/\" \"\" }}"
+  infohash:
+    usebeforeresponse: true
+    hash:
+      selector: ":root"
+      filters:
+        - name: regexp
+          args: "([a-fA-F0-9]{40})"
+    title:
+      selector: ":root"
+      filters:
+        - name: regexp
+          args: "nome\": \"(.+?)\""

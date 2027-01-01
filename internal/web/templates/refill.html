@@ -1,0 +1,41 @@
+{{define "content"}}
+<div class="onecol">
+<h1>I file della libreria</h1>
+{{with .Notice}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+{{if .Stuck}}<p class="notice error" role="alert">{{.Stuck}}</p>
+<p class="confirm"><a class="btn primary" href="impostazioni/copia/file">Riprova</a> <a class="btn" href="impostazioni/copia">Indietro</a></p>
+{{else}}{{with .Plan}}
+{{if or .Going (and $.Started (not .Do))}}<section class="stbox copybox" aria-labelledby="h-corso">
+  <h2 id="h-corso">{{if .Going}}Già confermati{{else}}✓ Confermato{{end}}</h2>
+  {{if $.Waiting}}<p>Aspettano te: cominciano quando riprendi.</p>
+  {{else if $.Halted}}<p>Cominciano quando riavvii {{appName}}.</p>
+  {{else}}<p>{{appName}} va avanti da sola, puoi chiudere questa pagina. Quello che si scarica lo vedi in <a href="download">Download</a>. I titoli tornano in <a href="richieste">Libreria</a>, e lì trovi anche quelli da scegliere.</p>{{end}}
+  {{if .Going}}<details class="plangroup"{{if .GoingOpen}} open{{end}}><summary>Quali ({{len .Going}})</summary>
+    <ul class="plan bullets">{{range .Going}}<li><strong>{{.Title}}</strong>: {{units .Text}}</li>{{end}}</ul></details>
+  {{if not $.Waiting}}<p><a class="btn" href="impostazioni/copia/file">Aggiorna</a></p>{{end}}{{end}}
+</section>{{end}}
+{{with .Blocked}}<p class="notice error"><strong>Adesso non si può.</strong> {{units .}}</p>{{end}}
+<section class="stbox copybox" aria-label="Che cosa manca">
+  <p><strong>{{.Head}}</strong></p>
+  {{if .Parts}}<h2>{{if .Blocked}}Che cosa si potrà fare{{else}}Che cosa succede se confermi{{end}}</h2>
+  {{range .Parts}}<p>{{.Text}}</p>
+  <details class="plangroup"{{if .Open}} open{{end}}><summary>Quali ({{len .Names}})</summary>
+    <ul class="plan bullets">{{range .Names}}<li>{{.}}</li>{{end}}</ul></details>
+  {{end}}{{end}}
+  {{with .Room}}<dl class="stkv strows">{{range .}}<div><dt>{{.Name}}</dt><dd>{{units .Value}}</dd></div>{{end}}</dl>{{end}}
+  {{with .Notes}}<h3>Da sapere</h3>
+  <ul class="plan bullets">{{range .}}<li>{{units .}}</li>{{end}}</ul>{{end}}
+  {{if .Left}}<h3>Quello che non si tocca</h3>
+  <details class="plangroup"{{if .LeftOpen}} open{{end}}><summary>{{.LeftHead}}</summary>
+    <ul class="plan bullets">{{range .Left}}<li><strong>{{.Title}}</strong>: {{.Text}}</li>{{end}}</ul></details>{{end}}
+</section>
+{{if $.Confirm}}<form method="post" action="impostazioni/copia/file">
+  <input type="hidden" name="piano" value="{{.Token}}">{{if $.Waiting}}<input type="hidden" name="mancano" value="{{$.Missing}}">{{end}}
+  {{with .Ask}}<div class="notice"><p>{{.}}</p><label class="chk"><input type="checkbox" name="sicuro" value="si" required> Sì, il disco è quello giusto</label></div>{{end}}
+  {{if $.Waiting}}<p class="note">{{appName}} si riavvia, poi comincia.</p>{{end}}
+  <p class="confirm"><button class="btn primary long" type="submit">{{$.Button}}</button> <a class="btn" href="impostazioni/copia">Indietro</a></p>
+</form>
+{{else}}<p class="confirm">{{if .Blocked}}<a class="btn primary" href="impostazioni/copia/file">Ricontrolla</a> {{end}}<a class="btn" href="impostazioni/copia">Indietro</a></p>{{end}}
+{{end}}{{end}}
+</div>
+{{end}}

@@ -1,0 +1,36 @@
+{{define "content"}}
+<div class="onecol">
+<h1>{{if .Restored}}Dopo il ripristino{{else}}Copia di sicurezza{{end}}</h1>
+{{with .Notice}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+{{if .Restored}}<section class="stbox copybox" aria-labelledby="h-riprendi">
+  <h2 id="h-riprendi">{{appName}} aspetta te</h2>
+  <p>{{with .CopyText}}Hai ripristinato {{.}}.{{else}}I dati vengono da una copia.{{end}} Finché non premi «Riprendi» sono fermi le ricerche, il controllo dei download e le sostituzioni.</p>
+  {{if .Stuck}}<p class="notice error">{{.Stuck}}</p>
+  <a class="btn" href="impostazioni/copia">Riprova</a>
+  {{else}}{{if .Waits.Missing}}<div class="notice copymiss"><p><strong>{{if eq .Waits.Missing 1}}Manca{{else}}Mancano{{end}} {{.Waits.Missing}} file su {{.Waits.Files}}.</strong> Per esempio:</p><p class="note">{{.Waits.Example}}</p><p>Se il loro disco è staccato, collegalo prima di riprendere, poi ricarica questa pagina.</p></div>
+  {{else if .Waits.Files}}<p>✓ {{if eq .Waits.Files 1}}L'unico file che {{appName}} ricorda c'è.{{else}}I {{.Waits.Files}} file che {{appName}} ricorda ci sono tutti.{{end}}</p>{{end}}
+  <h3>Che cosa succede quando riprendi</h3>
+  <ul class="plan bullets">
+    <li>{{appName}} si riavvia, poi ricerche e controlli ripartono.</li>
+    <li>I titoli che stavi ancora cercando si cercano di nuovo. Quello che è arrivato dopo la copia {{appName}} non lo sa: se serve, guarda prima la <a href="richieste">Libreria</a>.</li>
+    {{if .Waits.Missing}}<li>{{if .Refill}}Con «Riprendi» i file che mancano restano mancanti. Con «Riprendi e riscarica quello che manca» vedi prima che cosa si può riavere, poi confermi.{{else}}I file che mancano non si riscaricano da soli: se li rivuoi, li scegli tu.{{end}}</li>{{end}}
+    {{if .Waits.Halfway}}<li>Download a metà: {{.Waits.Halfway}}. Restano in pausa: li fai ripartire tu dalla pagina <a href="download">Download</a>.</li>{{end}}
+    {{if .Waits.Retiring}}<li>{{if eq .Waits.Retiring 1}}1 torrent di una richiesta eliminata continua a seminare fino al rapporto minimo, poi si toglie da solo con i file. Se un suo file manca o è cambiato, resta fermo e non toglie niente.{{else}}{{.Waits.Retiring}} torrent di richieste eliminate continuano a seminare fino al rapporto minimo, poi si tolgono da soli con i file. Se a uno manca un file, o è cambiato, resta fermo e non toglie niente.{{end}}</li>{{end}}
+  </ul>
+  <form class="confirm" method="post" action="impostazioni/copia/riprendi"><input type="hidden" name="mancano" value="{{.Waits.Missing}}"><button class="btn primary" type="submit">Riprendi</button>
+    {{- if and .Refill .Waits.Missing}}<a class="btn long" href="impostazioni/copia/file">Riprendi e riscarica quello che manca</a>{{end}}</form>{{end}}
+</section>{{end}}
+<section class="stbox copybox"{{if .Restored}} aria-labelledby="h-copie"{{else}} aria-label="Com'è andata"{{end}}>
+  {{if .Restored}}<h2 id="h-copie">Le prossime copie</h2>{{end}}
+  {{with .Copy.Folder}}<dl class="stkv strows"><div><dt>Cartella</dt><dd>{{.}}</dd></div></dl>{{end}}
+  {{template "copystate" .Copy}}
+  <p class="note">{{if .Copy.Folder}}Una copia al giorno, restano gli ultimi 7 giorni. Dentro ci sono anche la chiave di TMDB e gli accessi degli indexer: tieni la cartella per te. La cartella si cambia{{else}}Si accendono scegliendo una cartella{{end}} in <a href="impostazioni#f-BACKUP_DIR">Impostazioni</a>, alla voce «Copia di sicurezza».</p>
+</section>
+{{if and .Refill (not .Restored)}}<section class="stbox copybox" aria-labelledby="h-file">
+  <h2 id="h-file">I file della libreria</h2>
+  <p>Se un disco si è rotto o dei file sono spariti, qui vedi che cosa manca e che cosa si può riavere. Prima di scaricare ti chiede conferma.</p>
+  <p><a class="btn" href="impostazioni/copia/file">Controlla i file della libreria</a></p>
+</section>{{end}}
+{{template "copyforms" "copia"}}
+</div>
+{{end}}

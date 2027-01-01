@@ -1,0 +1,49 @@
+{{/* The + and the ✓ of the list: two strokes of one width in a square box, centered by construction (both marks fill 5 to 19 of 24 on both axes), not characters of a font. */}}
+{{define "markplus"}}<svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5V19M5 12H19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>{{end}}
+{{define "markcheck"}}<svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12L10 17L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>{{end}}
+
+{{define "markplay"}}<svg class="mark play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5V19.5L19.5 12Z" fill="currentColor"/></svg>{{end}}
+
+{{define "poster"}}<div class="poster">{{if .Poster}}<img src="{{poster .Poster}}" srcset="{{posterSet .Poster}}" sizes="(max-width: 600px) 42vw, 180px" alt="" loading="lazy" width="342" height="513">{{else}}<span class="noposter" aria-hidden="true">{{.Title}}</span>{{end}}{{if .Badge}}<span class="badge b-{{.Badge.Key}}" title="{{.Badge.Label}}">{{.Badge.Pill}}</span>{{end}}</div>{{end}}
+
+{{define "card"}}<div class="cardwrap"><a class="card" href="titolo/{{.Kind}}/{{.ID}}">
+  {{template "poster" .}}
+  <span class="meta"><span class="name" title="{{.Title}}">{{.Title}}</span><span class="sub">{{kindLabel .Kind}}{{if .Year}} · {{.Year}}{{end}}</span></span>
+  {{template "bar" .Bar}}
+</a>{{template "star" .}}</div>{{end}}
+
+{{/* The + of a card (a ✓ when the title is on the list: not the color alone): puts the title on the list of the person, or takes it off. */}}
+{{define "star"}}<form class="listmarkform" method="post" action="titolo/{{.Kind}}/{{.ID}}/lista/{{if .Listed}}togli{{else}}aggiungi{{end}}"
+  hx-post="titolo/{{.Kind}}/{{.ID}}/lista/{{if .Listed}}togli{{else}}aggiungi{{end}}" hx-target="{{if .Unlist}}closest .cardwrap{{else}}this{{end}}" hx-swap="outerHTML">
+  <input type="hidden" name="titolo" value="{{.Title}}">{{if .Unlist}}<input type="hidden" name="ritira" value="1"><input type="hidden" name="torna" value="lista">{{end}}
+  <button class="listmark{{if .Listed}} on{{end}}" type="submit" aria-pressed="{{if .Listed}}true{{else}}false{{end}}"
+    aria-label="{{if .Listed}}Nella tua lista{{else}}Aggiungi alla lista{{end}}: {{.Title}}" title="{{if .Listed}}Nella tua lista (premi per toglierlo){{else}}Aggiungi alla lista{{end}}">{{if .Listed}}{{template "markcheck"}}{{else}}{{template "markplus"}}{{end}}</button>
+</form>{{end}}
+
+{{/* The same on the page of a title, as a button with words: on a phone the short one is seen and the long one is read aloud. */}}
+{{define "listform"}}<form class="listbtn" method="post" action="titolo/{{.Kind}}/{{.ID}}/lista/{{if .Listed}}togli{{else}}aggiungi{{end}}"
+  hx-post="titolo/{{.Kind}}/{{.ID}}/lista/{{if .Listed}}togli{{else}}aggiungi{{end}}" hx-swap="none"
+  id="lb-actions"{{if .OOB}} hx-swap-oob="true"{{end}}>
+  <input type="hidden" name="forma" value="bottone"><input type="hidden" name="titolo" value="{{.Title}}">
+  <button class="btn act" type="submit" aria-pressed="{{if .Listed}}true{{else}}false{{end}}"><span class="longname">{{if .Listed}}{{template "markcheck"}} Nella tua lista{{else}}{{template "markplus"}} Aggiungi alla lista{{end}}</span><span class="shortname" aria-hidden="true">{{if .Listed}}{{template "markcheck"}}{{else}}{{template "markplus"}}{{end}} Lista</span></button>
+</form>{{end}}
+
+{{define "reqcard"}}<article class="card req">
+  <a class="cardlink" href="titolo/{{.Row.Request.Kind}}/{{.Row.Request.TMDBID}}">
+    <div class="poster">{{if .Row.Request.PosterPath}}<img src="{{poster .Row.Request.PosterPath}}" srcset="{{posterSet .Row.Request.PosterPath}}" sizes="(max-width: 600px) 42vw, 180px" alt="" loading="lazy" width="342" height="513">{{else}}<span class="noposter" aria-hidden="true">{{.Row.Request.Title}}</span>{{end}}<span class="badge b-{{.Row.Badge.Key}}" title="{{.Status}}">{{.Row.Badge.Pill}}</span></div>
+    <span class="meta"><span class="name">{{.Row.Request.Title}}</span><span class="sub">{{kindLabel .Row.Request.Kind}}{{if .Row.Request.Year}} · {{.Row.Request.Year}}{{end}}</span></span>
+  </a>
+  {{template "barplain" .Row.Bar}}
+  {{with .Choose}}<div class="choosebox"><span class="sub">{{.Text}}</span><a class="btn small primary" href="{{.Href}}">{{.Button}}<span class="sr"> la release di {{$.Row.Request.Title}}</span></a></div>{{end}}
+</article>{{end}}
+
+{{define "creditcard"}}<div class="credit">
+  <a class="card" href="titolo/{{.Kind}}/{{.ID}}">
+    {{template "poster" .}}
+    <span class="meta"><span class="name">{{.Title}}</span><span class="sub">{{kindLabel .Kind}}{{if .Year}} · {{.Year}}{{end}}{{if .Upcoming}} · in uscita{{end}}</span>{{if .Role}}<span class="role">{{.Role}}</span>{{end}}</span>
+  </a>
+  {{if .Ask}}
+    {{if .Movie}}<form method="post" action="titolo/movie/{{.ID}}/richiedi"><input type="hidden" name="torna" value="persone/{{.PersonID}}"><input type="hidden" name="sceltamostrata" value="{{.AskButton.Value}}"><button class="btn small" type="submit">{{.AskButton.Label}}</button></form>
+    {{else}}<form method="get" action="titolo/tv/{{.ID}}"><button class="btn small" type="submit">{{.AskButton.Label}}…</button></form>{{end}}
+  {{end}}
+</div>{{end}}

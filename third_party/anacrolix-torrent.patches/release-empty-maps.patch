@@ -1,0 +1,172 @@
+From 94eb759d483395ee97fedede533e1152fab7fbcc Mon Sep 17 00:00:00 2001
+From: spike <spike@localhost>
+Date: Thu, 10 Dec 2026 13:08:02 +0100
+Subject: [PATCH] give back the memory of the smart ban once a piece is done:
+ start a new smart ban map when it is empty, and record no block of a piece
+ already complete, which nothing would forget
+
+Nor one of a piece being marked after its hash (revised on 15 November
+2026 after a review): the hash forgot its blocks already, and the marking
+can take as long as a flush of the file. (Dropping the empty map of the
+dirtiers, in the same patch before v1.63.0, is upstream: 0377c2a1.)
+---
+ peerconn.go          |   9 +++-
+ release_test.go      | 108 +++++++++++++++++++++++++++++++++++++++++++
+ smartban/smartban.go |   6 +++
+ 3 files changed, 122 insertions(+), 1 deletion(-)
+ create mode 100644 release_test.go
+
+diff --git a/peerconn.go b/peerconn.go
+index 20407c3..910ab87 100644
+--- a/peerconn.go
++++ b/peerconn.go
+@@ -2279,7 +2279,14 @@ func (c *PeerConn) receiveChunkPrologue(msg *pp.Message) (_ *pendingChunkWrite,
+ 	}
+ 	w := c.t.acceptChunk(c, msg, intended)
+ 	if w == nil {
+-		c.recordBlockForSmartBan(req, msg.Piece)
++		// A redundant chunk. For a piece already complete, or being marked after its hash (the
++		// hash has forgotten its blocks already, and the storage may take a while, a flush), no
++		// hash of the piece comes again to forget the block in the smart ban cache, so it is not
++		// recorded. One for a piece whose blocks are all in, waiting for its hash, is: the hash
++		// forgets it.
++		if !c.t.pieceComplete(pieceIndex(ppReq.Index)) && c.t.pieces[ppReq.Index].check != pieceCheckMarking {
++			c.recordBlockForSmartBan(req, msg.Piece)
++		}
+ 		return nil, nil
+ 	}
+ 	data := msg.Piece
+diff --git a/release_test.go b/release_test.go
+new file mode 100644
+index 0000000..d3c3acd
+--- /dev/null
++++ b/release_test.go
+@@ -0,0 +1,108 @@
++package torrent
++
++import (
++	"net"
++	"net/netip"
++	"runtime"
++	"testing"
++
++	"github.com/anacrolix/torrent/metainfo"
++	pp "github.com/anacrolix/torrent/peer_protocol"
++	"github.com/anacrolix/torrent/smartban"
++)
++
++// heapAlloc is the heap in use after two collections.
++func heapAlloc() uint64 {
++	runtime.GC()
++	runtime.GC()
++	var m runtime.MemStats
++	runtime.ReadMemStats(&m)
++	return m.HeapAlloc
++}
++
++// When every block recorded is forgotten, the smart ban cache gives back
++// the memory of its map: a backlog of blocks waiting for their piece's hash
++// does not keep it once it is gone.
++func TestSmartBanForgetAllGivesTheMapBack(t *testing.T) {
++	const blocks = 200_000
++	var cache smartban.Cache[netip.Addr, RequestIndex, uint64]
++	cache.Hash = func(b []byte) uint64 { return uint64(len(b)) }
++	cache.Init()
++	before := heapAlloc()
++	var data [16]byte
++	for i := range blocks {
++		cache.RecordBlock(netip.Addr{}, RequestIndex(i), data[:])
++	}
++	full := heapAlloc()
++	cache.ForgetBlockSeq(func(yield func(RequestIndex) bool) {
++		for i := range blocks {
++			if !yield(RequestIndex(i)) {
++				return
++			}
++		}
++	})
++	after := heapAlloc()
++	runtime.KeepAlive(&cache)
++	if cache.HasBlocks() {
++		t.Fatal("blocks left after forgetting all")
++	}
++	t.Logf("heap: %d KiB before, %d KiB with %d blocks, %d KiB after forgetting them", before>>10, full>>10, blocks, after>>10)
++	if after > before+(full-before)/10 {
++		t.Errorf("the map keeps %d KiB after forgetting every block (%d KiB at the peak)", (after-before)>>10, (full-before)>>10)
++	}
++}
++
++// A block received again for a piece already complete is not recorded by
++// the smart ban: no hash of the piece comes again to forget it. One for a
++// piece whose blocks are all in, waiting for its hash, is: the hash forgets
++// it. Nor is one of a piece being marked after its hash: the hash forgot its
++// blocks already.
++func TestSmartBanSkipsRedundantBlockOfCompletePiece(t *testing.T) {
++	var cl Client
++	cfg := TestingConfig(t)
++	ts := &torrentStorage{}
++	cfg.DefaultStorage = &torrentStorageClient{ts: ts}
++	cl.init(cfg)
++	tor, _ := cl.AddTorrentOpt(AddTorrentOpts{
++		InfoHash:                 testingTorrentInfoHash,
++		Storage:                  &torrentStorageClient{ts: ts},
++		DisableInitialPieceCheck: true,
++	})
++	const chunk = defaultChunkSize
++	if err := tor.setInfoUnlocked(&metainfo.Info{Pieces: make([]byte, 60), Length: 3 * chunk, PieceLength: chunk}); err != nil {
++		t.Fatal(err)
++	}
++	r, _ := net.Pipe()
++	cn := cl.newConnection(r, newConnectionOpts{
++		outgoing:   true,
++		remoteAddr: netip.AddrPortFrom(netip.AddrFrom4([4]byte{1, 2, 3, 4}), 1234),
++		network:    r.RemoteAddr().Network(),
++		connString: regularNetConnPeerConnConnString(r),
++	})
++	if !cn.bannableAddr.Ok {
++		t.Fatal("the connection has no bannable address")
++	}
++	cn.setTorrent(tor)
++
++	tor.lockDomain()
++	defer tor.unlockDomain()
++	tor._completedPieces.Add(0)      // piece 0: complete
++	tor.piece(1).unpendChunkIndex(0) // piece 1: its block in, waiting for its hash
++	tor.piece(2).unpendChunkIndex(0) // piece 2: hashed right, being marked
++	tor.pieces[2].check = pieceCheckMarking
++	for _, piece := range []pp.Integer{0, 1, 2} {
++		cn.wireState.ExpectChunk(tor.requestIndexToRequest(tor.pieceRequestIndexBegin(int(piece))))
++		if err := cn.receiveChunk(&pp.Message{Type: pp.Piece, Index: piece, Piece: make([]byte, chunk)}); err != nil {
++			t.Fatalf("piece %d: %v", piece, err)
++		}
++	}
++	if tor.hasSmartbanDataForPiece(0) {
++		t.Error("a block of a piece already complete is kept by the smart ban: nothing forgets it")
++	}
++	if tor.hasSmartbanDataForPiece(2) {
++		t.Error("a block of a piece being marked is kept by the smart ban: its hash forgot the blocks already")
++	}
++	if !tor.hasSmartbanDataForPiece(1) {
++		t.Error("a block of a piece waiting for its hash is not recorded")
++	}
++}
+diff --git a/smartban/smartban.go b/smartban/smartban.go
+index 37c6ac5..066fbe7 100644
+--- a/smartban/smartban.go
++++ b/smartban/smartban.go
+@@ -59,6 +59,12 @@ func (me *Cache[Peer, BlockKey, Hash]) ForgetBlockSeq(seq iter.Seq[BlockKey]) {
+ 	for key := range seq {
+ 		delete(me.blocks, key)
+ 	}
++	// A map keeps the size of its peak after its entries are deleted: when
++	// it is empty, start a new one, so that a backlog of blocks waiting for
++	// their piece's hash does not keep its memory once it is gone.
++	if len(me.blocks) == 0 {
++		me.blocks = make(map[BlockKey][]peerAndHash[Peer, Hash])
++	}
+ }
+ 
+ // Returns whether any block in the sequence has at least one peer recorded.
+-- 
+2.47.3
+

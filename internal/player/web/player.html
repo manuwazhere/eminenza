@@ -1,0 +1,71 @@
+{{/* The window where a film is watched. Once in a page, outside of what htmx replaces: it opens with data-guarda="reference". */}}
+{{define "player-before"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 5v14M19 5.5v13L9 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{{end}}
+{{define "player-after"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M18 5v14M5 5.5v13L15 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{{end}}
+{{define "player-about"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 11v5.5M12 7.5v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{{end}}
+{{define "player-back10"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4.6 9.2A8.2 8.2 0 1 0 9 5.6M10.8 2.4L7.6 5.8L11 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="12" y="16.2" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">10</text></svg>{{end}}
+{{define "player-on10"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M19.4 9.2A8.2 8.2 0 1 1 15 5.6M13.2 2.4L16.4 5.8L13 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="12" y="16.2" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">10</text></svg>{{end}}
+{{define "player-little"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM13 12h5v4h-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{{end}}
+{{define "player-cast"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5M3 13a6 6 0 0 1 6 6M3 17a2 2 0 0 1 2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{{end}}
+{{define "player-loud"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{{end}}
+{{define "player-mute"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{{end}}
+{{define "player-play"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M7 5v14l12-7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{{end}}
+{{define "player-pause"}}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8.5 5.5v13M15.5 5.5v13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg>{{end}}
+{{define "player"}}
+<dialog id="player" class="player" aria-labelledby="player-name">
+  <div class="playerbox" tabindex="-1">
+    <video id="player-video" playsinline preload="auto"></video>
+    <div id="player-wait" class="playerwait" role="img" aria-label="Il film aspetta i dati" hidden></div>
+    <div id="player-lines" class="playerlines" aria-hidden="true"></div>
+    <div id="player-apart" class="playercover playerapart" hidden><p>Il film è nella finestrella.</p><button id="player-return" class="btn primary" type="button">Torna a schermo intero</button></div>
+    <div class="playersays"><p id="player-hint" class="playerhint" role="status"></p><p id="player-note" role="status"></p><div id="player-notices" class="playernotices" role="status"></div></div>
+    <div id="player-cover" class="playercover">
+      <p id="player-text" role="status" aria-live="polite"></p>
+      <p id="player-less" class="playerless"></p>
+      <div id="player-buttons" class="playerbuttons"></div>
+    </div>
+    <div id="player-next" class="playernext" role="group" aria-label="Prossima puntata" hidden>
+      <p id="player-next-when" class="playernextwhen"></p><p id="player-next-name" class="playernextname"></p>
+      <div class="playernextline"><div id="player-next-done"></div></div>
+      <div class="playernextbuttons"><button id="player-next-go" class="btn primary" type="button">Guarda subito</button><button id="player-next-no" class="btn" type="button">Annulla</button></div>
+    </div>
+    <div class="playermid"><button id="player-mid-back" type="button" aria-label="Indietro di 10 secondi">{{template "player-back10"}}</button><button id="player-mid-play" type="button" aria-label="Riprendi"><span class="playerup">{{template "player-pause"}}</span><span class="playerdown">{{template "player-play"}}</span></button><button id="player-mid-on" type="button" aria-label="Avanti di 10 secondi">{{template "player-on10"}}</button></div>
+    <div class="playerstrip playertop">
+      <button class="playerkey playerback" type="button" data-player-close aria-label="Chiudi il player" title="Chiudi il player"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 12H5M11 5.5L4.5 12L11 18.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+      <div id="player-titles" class="playertitles"><span id="player-name" class="playername"></span><span id="player-short" class="playername playershort"></span></div>
+      <button class="playerkey" type="button" data-player-step="before" hidden>{{template "player-before"}}</button>
+      <button class="playerkey" type="button" data-player-step="after" hidden>{{template "player-after"}}</button>
+      <button id="player-little" class="playerkey" type="button" aria-label="Picture in picture" title="Picture in picture" aria-pressed="false" hidden>{{template "player-little"}}</button>
+      <button id="player-cast" class="playerkey" type="button" aria-label="Trasmetti" title="Trasmetti" aria-pressed="false" hidden>{{template "player-cast"}}</button>
+      <button id="player-tracks" class="playerkey" type="button" aria-label="Audio e sottotitoli" aria-expanded="false" aria-controls="player-panel"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 12h6M16 12h1M7 15.5h2M12 15.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="playerword">Audio e sottotitoli</span></button>
+      <div id="player-volume" class="playervolume" hidden>
+        <button id="player-mute" class="playerkey" type="button" aria-label="Muto" title="Muto" aria-pressed="false"><span class="playerup">{{template "player-loud"}}</span><span class="playerdown">{{template "player-mute"}}</span></button>
+        <input id="player-loud" type="range" min="0" max="100" step="5" value="100" aria-label="Volume">
+      </div>
+    </div>
+    <p id="player-casting" class="playercasting" role="status"></p>
+    <div class="playerstrip playerfoot">
+      <button id="player-back" class="playerkey" type="button" aria-label="Indietro di 10 secondi" title="Indietro di 10 secondi">{{template "player-back10"}}</button>
+      <button id="player-play" class="playerkey" type="button" aria-label="Riprendi" title="Riprendi"><span class="playerup">{{template "player-pause"}}</span><span class="playerdown">{{template "player-play"}}</span></button>
+      <button id="player-on" class="playerkey" type="button" aria-label="Avanti di 10 secondi" title="Avanti di 10 secondi">{{template "player-on10"}}</button>
+      <span id="player-time" class="playertime" aria-hidden="true">0:00</span>
+      <div id="player-line" class="playerline" role="slider" tabindex="0" aria-label="Punto del film" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div class="playerrail"><div class="playerhad"></div><div class="playerdone"></div></div><div class="playerknob"></div><div id="player-point" class="playerpoint" aria-hidden="true" hidden></div></div>
+      <span id="player-length" class="playertime" aria-hidden="true">0:00</span>
+      <button id="player-full" class="playerkey" type="button" data-player-full aria-label="Schermo intero" title="Schermo intero" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+    </div>
+    <div id="player-panel" class="playerpanel" hidden>
+      <div role="group" aria-labelledby="player-panel-audio"><h3 id="player-panel-audio">Audio</h3><div id="player-audio-rows"></div></div>
+      <div role="group" aria-labelledby="player-panel-subs"><h3 id="player-panel-subs">Sottotitoli</h3><div id="player-subs-rows"></div></div>
+      <div class="playertune">
+        <div class="playerstep" role="group" aria-labelledby="player-size-of"><span id="player-size-of">Dimensione</span><button id="player-size-less" type="button" aria-label="Sottotitoli più piccoli">−</button><output id="player-size">100%</output><button id="player-size-more" type="button" aria-label="Sottotitoli più grandi">+</button></div>
+        <div class="playerstep" role="group" aria-labelledby="player-rate-of"><span id="player-rate-of">Velocità</span><button id="player-rate-less" type="button" aria-label="Più lento">−</button><output id="player-rate">1×</output><button id="player-rate-more" type="button" aria-label="Più veloce">+</button></div>
+        <button id="player-about" class="playerkey" type="button" data-player-info aria-label="Informazioni sul video" title="Informazioni sul video" aria-expanded="false" aria-controls="player-info">{{template "player-about"}}</button>
+      </div>
+      <div hidden><select id="player-audio" aria-label="Audio"></select><select id="player-subs" aria-label="Sottotitoli"></select></div>
+    </div>
+    <div id="player-info" class="playerinfo" role="group" aria-labelledby="player-info-title" hidden>
+      <div class="playerinfohead"><h3 id="player-info-title">Informazioni sul video</h3><button id="player-info-shut" class="playerx" type="button" data-player-info aria-label="Chiudi le informazioni">×</button></div>
+      <div id="player-info-groups" class="playergroups"></div>
+    </div>
+  </div>
+</dialog>
+{{end}}

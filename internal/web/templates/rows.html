@@ -1,0 +1,134 @@
+{{/* The rows of the home page. */}}
+
+{{/* "mine": what is downloading and the person's own requests. The whole
+     block is asked again every few seconds. */}}
+{{define "mine"}}<div id="mie" hx-get="home/mie" hx-trigger="every 5s" hx-swap="outerHTML" data-nochange data-fp="{{.FP}}" hx-request='{"timeout":10000}' hx-disinherit="hx-request" data-poll>
+{{if .Downloading}}
+<section class="showrow" aria-labelledby="h-download">
+  <div class="sechead"><h2 id="h-download"><a class="rowlink" href="richieste?filtro=in-corso" aria-label="In download, vedi quello che è in arrivo">In download</a></h2></div>
+  <div class="rowwrap"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="riga-download" aria-label="Scorri indietro" hidden>‹</button>
+  <ul class="row rowscroll" id="riga-download">
+  {{range .Downloading}}<li>{{template "card" .}}</li>{{end}}
+  </ul><button type="button" class="rowarrow next" data-scroll="1" aria-controls="riga-download" aria-label="Scorri avanti" hidden>›</button></div>
+</section>
+{{end}}
+{{if .Mine}}
+<section class="showrow" aria-labelledby="h-mine">
+  <div class="sechead"><h2 id="h-mine"><a class="rowlink" href="richieste" aria-label="La tua libreria, vedi tutti i titoli">La tua libreria</a></h2></div>
+  <div class="rowwrap"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="riga-richieste" aria-label="Scorri indietro" hidden>‹</button>
+  <ul class="row rowscroll" id="riga-richieste">
+  {{range .Mine}}<li>{{template "card" .}}</li>{{end}}
+  </ul><button type="button" class="rowarrow next" data-scroll="1" aria-controls="riga-richieste" aria-label="Scorri avanti" hidden>›</button></div>
+</section>
+{{end}}
+{{if .Recent}}
+<section class="showrow" aria-labelledby="h-recent">
+  <div class="sechead"><h2 id="h-recent"><a class="rowlink" href="richieste?filtro=completate" aria-label="Aggiunti di recente, vedi tutti i titoli disponibili">Aggiunti di recente</a></h2></div>
+  <div class="rowwrap"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="riga-recenti" aria-label="Scorri indietro" hidden>‹</button>
+  <ul class="row rowscroll" id="riga-recenti">
+  {{range .Recent}}<li>{{template "card" .}}</li>{{end}}
+  </ul><button type="button" class="rowarrow next" data-scroll="1" aria-controls="riga-recenti" aria-label="Scorri avanti" hidden>›</button></div>
+</section>
+{{end}}
+</div>{{end}}
+
+{{/* "mylist": the row of the list of the person. */}}
+{{define "mylist"}}<section class="showrow" aria-labelledby="h-lista">
+  <div class="sechead"><h2 id="h-lista"><a class="rowlink" href="lista" aria-label="La tua lista, vedi tutta la lista">La tua lista</a></h2></div>
+  <div class="rowwrap"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="riga-lista" aria-label="Scorri indietro" hidden>‹</button>
+  <ul class="row rowscroll" id="riga-lista">
+  {{range .}}<li>{{template "card" .}}</li>{{end}}
+  </ul><button type="button" class="rowarrow next" data-scroll="1" aria-controls="riga-lista" aria-label="Scorri avanti" hidden>›</button></div>
+</section>{{end}}
+
+{{/* "continue": what somebody has begun to watch. The place stays when it is empty, hidden: the row comes when a film is closed (player.js says player:left).
+     The poster plays at once from where it was left (data-subito), what the server says at the click (data-titolo), the name goes to the page of the title. */}}
+{{define "markclose"}}<svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6L18 18M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>{{end}}
+{{/* "watchwait": what stands in the place of that row, or of «Guarda» of a title, while the player gets ready (watchWait). */}}
+{{define "watchwait"}}<div id="{{.ID}}" hx-get="{{.Href}}" hx-trigger="load delay:{{.Delay}}s" hx-swap="outerHTML" hidden></div>{{end}}
+{{define "continue"}}<div id="continua" hx-get="home/continua?stato={{.State}}" hx-trigger="player:left from:document, player:renew from:document" hx-swap="outerHTML"{{if not .}} hidden{{end}}>
+{{if .}}<section class="showrow" aria-labelledby="h-continua">
+  <div class="sechead"><h2 id="h-continua">Continua a guardare</h2></div>
+  <div class="rowwrap"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="riga-continua" aria-label="Scorri indietro" hidden>‹</button>
+  <ul class="row rowscroll" id="riga-continua">
+  {{range .}}<li><div class="cardwrap watchcard">
+    <button class="watchplay" type="button" id="guarda-{{.Kind}}-{{.ID}}" data-guarda="{{.Ref}}" data-titolo="tipo={{.Kind}}&amp;id={{.ID}}" data-subito aria-label="Guarda {{.Title}}, {{.Words}}">
+      {{template "poster" .}}
+      <span class="playdisc">{{template "markplay"}}</span>
+      {{if .Percent}}<svg class="bar watchbar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="track" width="100" height="4"/><rect class="fill" width="{{.Percent}}" height="4"/></svg>{{end}}
+    </button>
+    <a class="card" id="continua-{{.Kind}}-{{.ID}}" href="titolo/{{.Kind}}/{{.ID}}"><span class="meta"><span class="name" title="{{.Title}}">{{.Title}}</span><span class="sub">{{.Words}}</span></span></a>
+    <form class="listmarkform" method="post" action="home/continua/togli" hx-post="home/continua/togli" hx-target="#continua" hx-swap="outerHTML">
+      <input type="hidden" name="tipo" value="{{.Kind}}"><input type="hidden" name="id" value="{{.ID}}">
+      <button class="listmark" type="submit" id="togli-{{.Kind}}-{{.ID}}" aria-label="Togli da «Continua a guardare»: {{.Title}}" title="Togli da «Continua a guardare»">{{template "markclose"}}</button>
+    </form>
+  </div></li>{{end}}
+  </ul><button type="button" class="rowarrow next" data-scroll="1" aria-controls="riga-continua" aria-label="Scorri avanti" hidden>›</button></div>
+</section>{{end}}
+</div>{{end}}
+
+{{/* A row of the showcase that waits to come into view. */}}
+{{define "slot"}}<section class="showrow" id="riga-{{.Key}}" aria-labelledby="h-{{.Key}}" aria-busy="true"
+  hx-get="{{if .Src}}{{.Src}}{{else}}home/riga/{{.Key}}?s={{.Seed}}{{end}}" hx-trigger="intersect once" hx-swap="outerHTML">
+  <div class="sechead"><h2 id="h-{{.Key}}"><a class="rowlink" href="{{exploreHref .Key}}" aria-label="{{.Title}}, vedi tutti">{{.Title}}</a></h2></div>
+  <ul class="row skeleton" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ul>
+</section>{{end}}
+
+{{define "slots"}}{{range .}}{{template "slot" .}}{{end}}{{end}}
+
+{{/* A row of the showcase, read. */}}
+{{define "showrow"}}<section class="showrow" id="riga-{{.Key}}" aria-labelledby="h-{{.Key}}">
+  <div class="sechead"><h2 id="h-{{.Key}}"><a class="rowlink" href="{{exploreHref .Key}}" aria-label="{{.Title}}, vedi tutti">{{.Title}}</a></h2></div>
+  {{if .Failed}}
+  <p class="note">Non riesco a leggere questa riga: {{.Failed}}
+    <button class="btn small" type="button" hx-get="{{if .Src}}{{.Src}}{{else}}home/riga/{{.Key}}?s={{.Seed}}{{end}}" hx-target="#riga-{{.Key}}" hx-swap="outerHTML">Riprova</button></p>
+  {{else if .Cards}}
+  <div class="rowwrap"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="scroll-{{.Key}}" aria-label="Scorri indietro" hidden>‹</button>
+  <ul class="row rowscroll" id="scroll-{{.Key}}">
+  {{range .Cards}}<li>{{template "card" .}}</li>{{end}}
+  </ul><button type="button" class="rowarrow next" data-scroll="1" aria-controls="scroll-{{.Key}}" aria-label="Scorri avanti" hidden>›</button></div>
+  {{else}}<p class="note">Niente da mostrare.</p>{{end}}
+</section>{{end}}
+
+{{/* The hero of the home: a trending title over its picture, or a gradient. */}}
+{{define "hero"}}{{if .Fallback}}<section class="hero herofallback" id="hero" aria-label="Benvenuto">
+  <div class="herotext"><p class="herokicker">{{appName}}</p><p class="herosyn">Cerca un film o una serie in alto per cominciare.</p></div>
+</section>{{else}}<section class="hero" id="hero" aria-roledescription="carousel" aria-label="In tendenza" data-hero data-hero-ms="9000">
+  <div class="heroslides" id="hero-slides" aria-live="off">
+    {{range $i, $s := .Slides}}{{if eq $i 0}}{{template "heroslide" $s}}{{end}}{{end}}
+  </div>
+  {{/* The other titles are sent with the page and not shown: a template makes no request for its pictures until the script uses it. */}}
+  {{range $i, $s := .Slides}}{{if gt $i 0}}<template data-hero-next>{{template "heroslide" $s}}</template>{{end}}{{end}}
+  {{if gt (len .Slides) 1}}
+  <div class="herocontrols" hidden>
+    <button type="button" class="heropause" data-hero-pause aria-pressed="false" aria-label="Ferma la rotazione dei titoli">
+      <svg class="i-pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+      <svg class="i-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+    </button>
+    <ul class="herodots" aria-label="Scegli il titolo">
+      {{range $i, $s := .Slides}}<li><button type="button" class="herodot" data-hero-go="{{$i}}" aria-label="{{$s.Name}}, {{$s.Number}} di {{$s.Total}}"{{if eq $i 0}} aria-current="true"{{end}}></button></li>{{end}}
+    </ul>
+  </div>
+  {{end}}
+</section>{{end}}{{end}}
+
+{{define "heroslide"}}<div class="heroslide on" role="group" aria-roledescription="diapositiva" aria-label="{{.Number}} di {{.Total}}">
+  <picture>
+    {{if .Poster}}<source media="(max-width: 700px)" srcset="{{posterHero .Poster}}">{{end}}
+    <source media="(min-width: 1281px)" srcset="{{backdropFull .Backdrop}}">
+    <img class="herobg" src="{{backdrop .Backdrop}}" alt="" width="1280" height="720"{{if eq .Number 1}} fetchpriority="high"{{end}} decoding="async">
+  </picture>
+  <div class="heroshade"></div>
+  <div class="herotext">
+    <p class="herokicker">In tendenza</p>
+    <h2><a href="titolo/{{.Kind}}/{{.ID}}">{{.Name}}</a>{{if .Year}} <span class="year">({{.Year}})</span>{{end}}</h2>
+    <p class="herosyn">{{.Overview}}</p>
+    <div class="titleactions">
+      {{if .Requested}}<a class="btn act" href="titolo/{{.Kind}}/{{.ID}}">Già richiesto: {{.Requested.Label}}</a>
+      {{else if eq (printf "%s" .Kind) "movie"}}<form class="actform" method="post" action="titolo/movie/{{.ID}}/richiedi"><input type="hidden" name="sceltamostrata" value="{{.AskButton.Value}}"><button class="btn act primary" type="submit">{{.AskButton.Label}}</button></form>
+      {{else}}<a class="btn act primary" href="titolo/{{.Kind}}/{{.ID}}#stagioni">{{.AskButton.Label}}</a>{{end}}
+      {{if .Trailer}}<a class="btn act" href="{{.Trailer}}" target="_blank" rel="noopener noreferrer"{{if .TrailerKey}} data-trailer="{{.TrailerKey}}"{{end}}>Guarda il trailer</a>{{end}}
+    </div>
+  </div>
+  {{template "trailerdialog" .}}
+</div>{{end}}

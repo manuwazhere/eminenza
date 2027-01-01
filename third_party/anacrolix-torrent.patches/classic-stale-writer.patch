@@ -1,0 +1,198 @@
+From b3061eceafcc2b7adb12c674723b77c0c3ee374b Mon Sep 17 00:00:00 2001
+From: spike <spike@localhost>
+Date: Thu, 10 Dec 2026 13:09:23 +0100
+Subject: [PATCH] drop a cached classic writer whose file is no longer at its
+ name
+
+The classic file IO keeps the files it writes open (#1087), and lends the
+handle to the reads of the piece checks. A file moved, deleted or
+replaced by something else was then still read and written through the
+old handle: a check found the moved file intact, and a piece downloaded
+again went to the moved or deleted file, never to the name. Before using
+a cached handle, openForRead, openForWrite and flush compare the file at
+the name with the open one (os.SameFile); another file, or none, closes
+the handle and opens the name again. The check comes before the
+truncateIfLarger (#1330) of openForWrite, which then applies only to the
+handle opened again on the right name.
+---
+ storage/file-io-classic-stale_test.go | 105 ++++++++++++++++++++++++++
+ storage/file-io-classic.go            |  30 +++++++-
+ 2 files changed, 132 insertions(+), 3 deletions(-)
+ create mode 100644 storage/file-io-classic-stale_test.go
+
+diff --git a/storage/file-io-classic-stale_test.go b/storage/file-io-classic-stale_test.go
+new file mode 100644
+index 0000000..cc0c39b
+--- /dev/null
++++ b/storage/file-io-classic-stale_test.go
+@@ -0,0 +1,105 @@
++package storage
++
++import (
++	"io"
++	"io/fs"
++	"os"
++	"path/filepath"
++	"testing"
++
++	"github.com/go-quicktest/qt"
++)
++
++// staleSetup opens a file for writing through a classic file IO, so that its
++// handle is cached, and writes "old" in it.
++func staleSetup(t *testing.T) (io_ *classicFileIo, name string) {
++	io_ = newClassicFileIo().(*classicFileIo)
++	t.Cleanup(func() { _ = io_.Close() })
++	name = filepath.Join(t.TempDir(), "a")
++	w, err := io_.openForWrite(name, 3)
++	qt.Assert(t, qt.IsNil(err))
++	_, err = w.WriteAt([]byte("old"), 0)
++	qt.Assert(t, qt.IsNil(err))
++	qt.Assert(t, qt.IsNil(w.Close()))
++	return
++}
++
++func readName(t *testing.T, io_ *classicFileIo, name string) (string, error) {
++	r, err := io_.openForRead(name)
++	if err != nil {
++		return "", err
++	}
++	defer r.Close()
++	b, err := io.ReadAll(r)
++	return string(b), err
++}
++
++func writeName(t *testing.T, io_ *classicFileIo, name, s string) {
++	w, err := io_.openForWrite(name, int64(len(s)))
++	qt.Assert(t, qt.IsNil(err))
++	_, err = w.WriteAt([]byte(s), 0)
++	qt.Assert(t, qt.IsNil(err))
++	qt.Assert(t, qt.IsNil(w.Close()))
++}
++
++func fileIs(t *testing.T, name, want string) {
++	t.Helper()
++	b, err := os.ReadFile(name)
++	qt.Assert(t, qt.IsNil(err))
++	qt.Check(t, qt.Equals(string(b), want), qt.Commentf("%s", name))
++}
++
++// A file moved away by something else is not read or written through the
++// handle cached for its old name: a read at the name finds no file, a write
++// creates a new one there, and the moved file keeps what it had.
++func TestClassicCachedWriterFileMoved(t *testing.T) {
++	io_, name := staleSetup(t)
++	moved := name + ".moved"
++	qt.Assert(t, qt.IsNil(os.Rename(name, moved)))
++	_, err := readName(t, io_, name)
++	qt.Check(t, qt.ErrorIs(err, fs.ErrNotExist))
++	writeName(t, io_, name, "new")
++	fileIs(t, name, "new")
++	fileIs(t, moved, "old")
++}
++
++// A file deleted by something else: a read at the name finds no file, and a
++// write creates it again there.
++func TestClassicCachedWriterFileDeleted(t *testing.T) {
++	io_, name := staleSetup(t)
++	qt.Assert(t, qt.IsNil(os.Remove(name)))
++	_, err := readName(t, io_, name)
++	qt.Check(t, qt.ErrorIs(err, fs.ErrNotExist))
++	writeName(t, io_, name, "new")
++	fileIs(t, name, "new")
++}
++
++// A file replaced by another with the same name (a rename over it): reads
++// and writes go to the file there now, and the old one (kept here by a hard
++// link) does not change.
++func TestClassicCachedWriterFileReplaced(t *testing.T) {
++	io_, name := staleSetup(t)
++	old := name + ".old"
++	qt.Assert(t, qt.IsNil(os.Link(name, old)))
++	other := name + ".other"
++	qt.Assert(t, qt.IsNil(os.WriteFile(other, []byte("xyz"), 0o644)))
++	qt.Assert(t, qt.IsNil(os.Rename(other, name)))
++	got, err := readName(t, io_, name)
++	qt.Assert(t, qt.IsNil(err))
++	qt.Check(t, qt.Equals(got, "xyz"))
++	writeName(t, io_, name, "new")
++	fileIs(t, name, "new")
++	fileIs(t, old, "old")
++}
++
++// The cached handle of a file still in place is used as before.
++func TestClassicCachedWriterFileInPlace(t *testing.T) {
++	io_, name := staleSetup(t)
++	cached := io_.writers[name]
++	got, err := readName(t, io_, name)
++	qt.Assert(t, qt.IsNil(err))
++	qt.Check(t, qt.Equals(got, "old"))
++	writeName(t, io_, name, "new")
++	qt.Check(t, qt.Equals(io_.writers[name], cached))
++	fileIs(t, name, "new")
++}
+diff --git a/storage/file-io-classic.go b/storage/file-io-classic.go
+index 4b1d69d..5096947 100644
+--- a/storage/file-io-classic.go
++++ b/storage/file-io-classic.go
+@@ -60,7 +60,7 @@ func (me *classicFileIo) flush(name string, offset, nbytes int64) error {
+ 	if err := me.closedErr(); err != nil {
+ 		return err
+ 	}
+-	if f, ok := me.writers[name]; ok {
++	if f, ok := me.cachedWriterLocked(name); ok {
+ 		return f.Sync()
+ 	}
+ 	return fsync(name)
+@@ -81,7 +81,7 @@ func (me *classicFileIo) openForRead(name string) (fileReader, error) {
+ 	if err := me.closedErr(); err != nil {
+ 		return nil, err
+ 	}
+-	if writer, ok := me.writers[name]; ok {
++	if writer, ok := me.cachedWriterLocked(name); ok {
+ 		return &classicBorrowedFileReader{f: writer}, nil
+ 	}
+ 	f, err := os.Open(name)
+@@ -94,7 +94,7 @@ func (me *classicFileIo) openForWrite(p string, size int64) (f fileWriter, err e
+ 	if err := me.closedErr(); err != nil {
+ 		return nil, err
+ 	}
+-	if cached, ok := me.writers[p]; ok {
++	if cached, ok := me.cachedWriterLocked(p); ok {
+ 		return classicFileWriter{cached}, nil
+ 	}
+ 	cached, err := openFileExtra(p, os.O_RDWR, me.modes)
+@@ -113,6 +113,30 @@ func (me *classicFileIo) openForWrite(p string, size int64) (f fileWriter, err e
+ 	return classicFileWriter{cached}, nil
+ }
+ 
++// cachedWriterLocked returns the cached writer of name if the file at name is
++// still the one it has open. Something else may have moved, deleted or
++// replaced the file since: the handle would then read and write the old file
++// (moved away, or deleted and kept only by the handle), never the one at the
++// name. Such a handle is closed and dropped from the cache, and the caller
++// opens what is at the name now, as on a first open. Costs a stat for every
++// use of a cached handle.
++func (me *classicFileIo) cachedWriterLocked(name string) (*os.File, bool) {
++	f, ok := me.writers[name]
++	if !ok {
++		return nil, false
++	}
++	if now, err := os.Stat(name); err == nil {
++		if have, err := f.Stat(); err == nil && os.SameFile(now, have) {
++			return f, true
++		}
++	}
++	delete(me.writers, name)
++	// What it wrote went to a file that is no longer at the name: an error
++	// closing it changes nothing for the file there now.
++	_ = f.Close()
++	return nil, false
++}
++
+ func (me *classicFileIo) closeWriterLocked(name string) error {
+ 	if me.writers == nil {
+ 		return nil
+-- 
+2.47.3
+

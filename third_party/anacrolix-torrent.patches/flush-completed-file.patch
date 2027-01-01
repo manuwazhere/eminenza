@@ -1,0 +1,329 @@
+From 0d217a67c16d74f4bad2f7aeef6d4fc728ca0add Mon Sep 17 00:00:00 2001
+From: spike <spike@localhost>
+Date: Thu, 10 Dec 2026 13:08:57 +0100
+Subject: [PATCH] flush a file when a piece completes it, not for every piece
+
+With a persistent completion and no checkpoint, the file a piece
+completes is flushed whole before the piece is recorded, and a failed
+flush is an error instead of a warning. With a checkpoint (v1.63.0, #1103)
+nothing changes: the checkpoint makes the records durable. Rewritten for
+v1.63.0 on the scan with a hint (#1155) and for v1.66.0 after the too-large
+check of a file (#1330).
+---
+ storage/file-client.go               |   2 +
+ storage/file-flush-completed_test.go | 164 +++++++++++++++++++++++++++
+ storage/file-piece.go                |  49 ++++++--
+ storage/file-torrent.go              |   6 +
+ 4 files changed, 213 insertions(+), 8 deletions(-)
+ create mode 100644 storage/file-flush-completed_test.go
+
+diff --git a/storage/file-client.go b/storage/file-client.go
+index 0f24560..1e13957 100644
+--- a/storage/file-client.go
++++ b/storage/file-client.go
+@@ -6,6 +6,7 @@ import (
+ 	"log/slog"
+ 	"os"
+ 	"path/filepath"
++	"sync"
+ 
+ 	g "github.com/anacrolix/generics"
+ 
+@@ -173,6 +174,7 @@ func (fs *fileClientImpl) OpenTorrent(
+ 		fs.opts.fileIo(),
+ 		nil,
+ 		fs,
++		sync.Mutex{},
+ 	}
+ 	if checkpointer, ok := fs.opts.PieceCompletion.(PieceCompletionCheckpointer); ok {
+ 		t.checkpoint = newTorrentCheckpointBuffer(t, checkpointer)
+diff --git a/storage/file-flush-completed_test.go b/storage/file-flush-completed_test.go
+new file mode 100644
+index 0000000..53f2ca7
+--- /dev/null
++++ b/storage/file-flush-completed_test.go
+@@ -0,0 +1,164 @@
++package storage
++
++import (
++	"context"
++	"errors"
++	"path/filepath"
++	"strings"
++	"sync"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	g "github.com/anacrolix/generics"
++	"github.com/go-quicktest/qt"
++
++	"github.com/anacrolix/torrent/metainfo"
++)
++
++// flushLog is the classic file IO that records each flush of a file, and
++// fails the flushes while err is set. The flush of the .part path, which
++// promotePartFile makes even with part files off, is not recorded.
++type flushLog struct {
++	classicFileIo
++	flushes []string
++	err     error
++}
++
++func (me *flushLog) flush(name string, offset, nbytes int64) error {
++	if strings.HasSuffix(name, ".part") {
++		return me.classicFileIo.flush(name, offset, nbytes)
++	}
++	me.flushes = append(me.flushes, filepath.Base(name))
++	if me.err != nil {
++		return me.err
++	}
++	return me.classicFileIo.flush(name, offset, nbytes)
++}
++
++// persistentMap is the map completion taken as persistent, as a bolt or
++// SQLite one is: the file storage flushes for it.
++type persistentMap struct{ PieceCompletion }
++
++func (persistentMap) Persistent() bool { return true }
++
++// slowSet is a persistent map completion whose Set waits until gets reads
++// were made (the check of the other MarkComplete), or until 300 ms passed:
++// the record of a piece comes after the other piece's check of the file.
++type slowSet struct {
++	PieceCompletion
++	reads atomic.Int64
++	gets  int64
++}
++
++func (*slowSet) Persistent() bool { return true }
++
++func (s *slowSet) Get(k metainfo.PieceKey) (Completion, error) {
++	s.reads.Add(1)
++	return s.PieceCompletion.Get(k)
++}
++
++func (s *slowSet) Set(k metainfo.PieceKey, b g.Option[bool]) error {
++	deadline := time.Now().Add(300 * time.Millisecond)
++	for s.reads.Load() < s.gets && time.Now().Before(deadline) {
++		time.Sleep(time.Millisecond)
++	}
++	return s.PieceCompletion.Set(k, b)
++}
++
++// The last two pieces of a file, marked complete at once (two hashers),
++// flush the file: their checks of the file and their records are one step
++// each. Without it, each one checks the file before the other is recorded,
++// sees it incomplete, and leaves the flush to the other: the file is
++// complete and never flushed. Here each Set waits for both checks (4 reads
++// of the completion of the file's 2 pieces), which without the step makes
++// both checks come before both records, every time.
++func TestMarkCompleteTwoLastPiecesAtOnce(t *testing.T) {
++	io := &flushLog{}
++	old := defaultFileIo
++	defaultFileIo = func() fileIo { return io }
++	t.Cleanup(func() { defaultFileIo = old })
++
++	const pl = 16 << 10
++	info := metainfo.Info{Name: "t", PieceLength: pl, Files: []metainfo.FileInfo{{Path: []string{"a"}, Length: 2 * pl}}}
++	info.Pieces = make([]byte, 2*20)
++	pc := &slowSet{PieceCompletion: NewMapPieceCompletion(), gets: 4}
++	s := NewFileOpts(NewFileClientOpts{ClientBaseDir: t.TempDir(), PieceCompletion: pc, UsePartFiles: g.Some(false)})
++	tor, err := s.OpenTorrent(context.Background(), &info, metainfo.Hash{2})
++	qt.Assert(t, qt.IsNil(err))
++	var pieces []PieceImpl
++	for i := range 2 {
++		p := tor.Piece(info.Piece(i))
++		_, err := p.WriteAt(make([]byte, pl), 0)
++		qt.Assert(t, qt.IsNil(err))
++		pieces = append(pieces, p)
++	}
++	pc.reads.Store(0)
++	var wg sync.WaitGroup
++	for _, p := range pieces {
++		wg.Add(1)
++		go func() {
++			defer wg.Done()
++			qt.Check(t, qt.IsNil(p.MarkComplete()))
++		}()
++	}
++	wg.Wait()
++	qt.Assert(t, qt.DeepEquals(io.flushes, []string{"a"}), qt.Commentf("the file complete with no flush"))
++}
++
++// A piece is recorded complete without a flush, unless it completes a file:
++// then the whole file is flushed first, and a flush that fails leaves the
++// piece not complete.
++func TestMarkCompleteFlushesTheFileItCompletes(t *testing.T) {
++	io := &flushLog{}
++	old := defaultFileIo
++	defaultFileIo = func() fileIo { return io }
++	t.Cleanup(func() { defaultFileIo = old })
++
++	const pl = 16 << 10
++	info := metainfo.Info{Name: "t", PieceLength: pl, Files: []metainfo.FileInfo{
++		{Path: []string{"a"}, Length: 2 * pl},
++		{Path: []string{"b"}, Length: pl},
++	}}
++	info.Pieces = make([]byte, 3*20)
++	pc := persistentMap{NewMapPieceCompletion()}
++	s := NewFileOpts(NewFileClientOpts{ClientBaseDir: t.TempDir(), PieceCompletion: pc, UsePartFiles: g.Some(false)})
++	ih := metainfo.Hash{1}
++	tor, err := s.OpenTorrent(context.Background(), &info, ih)
++	qt.Assert(t, qt.IsNil(err))
++	piece := func(i int) PieceImpl {
++		p := tor.Piece(info.Piece(i))
++		_, err := p.WriteAt(make([]byte, pl), 0)
++		qt.Assert(t, qt.IsNil(err))
++		return p
++	}
++	complete := func(i int) bool {
++		c, err := pc.Get(metainfo.PieceKey{InfoHash: ih, Index: i})
++		qt.Assert(t, qt.IsNil(err))
++		return c.Ok && c.Complete
++	}
++
++	// The first piece of a: a not complete, no flush.
++	qt.Assert(t, qt.IsNil(piece(0).MarkComplete()))
++	qt.Assert(t, qt.HasLen(io.flushes, 0))
++	qt.Assert(t, qt.IsTrue(complete(0)))
++
++	// The last piece of a: a flushed, then the piece recorded.
++	qt.Assert(t, qt.IsNil(piece(1).MarkComplete()))
++	qt.Assert(t, qt.DeepEquals(io.flushes, []string{"a"}))
++	qt.Assert(t, qt.IsTrue(complete(1)))
++
++	// The only piece of b, with the flush failing: an error, and the piece
++	// not recorded complete.
++	io.flushes, io.err = nil, errors.New("no space left on device")
++	err = piece(2).MarkComplete()
++	qt.Assert(t, qt.ErrorIs(err, io.err))
++	qt.Assert(t, qt.DeepEquals(io.flushes, []string{"b"}))
++	qt.Assert(t, qt.IsFalse(complete(2)))
++
++	// The flush works again: the piece is recorded.
++	io.flushes, io.err = nil, nil
++	qt.Assert(t, qt.IsNil(piece(2).MarkComplete()))
++	qt.Assert(t, qt.DeepEquals(io.flushes, []string{"b"}))
++	qt.Assert(t, qt.IsTrue(complete(2)))
++}
+diff --git a/storage/file-piece.go b/storage/file-piece.go
+index 92819a1..bfaa744 100644
+--- a/storage/file-piece.go
++++ b/storage/file-piece.go
+@@ -238,11 +238,44 @@ func (me *filePieceImpl) checkNotTooLarge() error {
+ 	return nil
+ }
+ 
++// MarkComplete records the piece complete. With a persistent completion and
++// no checkpoint, a file that this piece completes is flushed first, whole,
++// and the piece is recorded only if the flush succeeds: a complete file is on
++// the disk before it counts. The other pieces are not flushed here: a flush
++// of the whole file for every piece makes the checks wait for the disk (each
++// one writes back everything written so far), and the downloads with them.
++// Their data reach the disk with the kernel's writeback, or a flush the user
++// of the storage runs in the background; a piece recorded complete whose data
++// were lost in a crash is found by checking the torrent again. With a
++// checkpoint, the checkpoint makes the records durable, as before.
++//
++// The check of the files, their flush and the record are one step for the
++// torrent (markComplete): the hashers mark pieces at once, and the last two
++// pieces of a file marked together must not each leave the flush to the
++// other.
+ func (me *filePieceImpl) MarkComplete() (err error) {
+ 	err = me.checkNotTooLarge()
+ 	if err != nil {
+ 		return errors.Join(err, me.MarkNotComplete())
+ 	}
++	me.t.markComplete.Lock()
++	defer me.t.markComplete.Unlock()
++	flushFiles := me.t.checkpoint == nil && pieceCompletionIsPersistent(me.pieceCompletion())
++	if flushFiles {
++		for f := range me.pieceFiles() {
++			res := me.allFilePiecesComplete(f, me.p.Index())
++			if res.Err != nil {
++				return res.Err
++			}
++			if !res.Ok {
++				continue
++			}
++			err = me.t.io.flush(me.t.pathForWrite(&f), 0, f.length())
++			if err != nil {
++				return fmt.Errorf("flushing completed file %q: %w", f.safeOsPath, err)
++			}
++		}
++	}
+ 	err = me.pieceCompletion().Set(me.pieceKey(), g.Some(true))
+ 	if err != nil {
+ 		return
+@@ -252,11 +285,6 @@ func (me *filePieceImpl) MarkComplete() (err error) {
+ 		if err != nil {
+ 			me.logger().Warn("error checkpointing completed piece", "piece", me.p.Index(), "err", err)
+ 		}
+-	} else if pieceCompletionIsPersistent(me.pieceCompletion()) {
+-		err := me.Flush()
+-		if err != nil {
+-			me.logger().Warn("error flushing completed piece", "piece", me.p.Index(), "err", err)
+-		}
+ 	}
+ 	for f := range me.pieceFiles() {
+ 		// Checking the file is complete costs a completion lookup per piece in it. Skip that when
+@@ -264,7 +292,7 @@ func (me *filePieceImpl) MarkComplete() (err error) {
+ 		if !me.mightPromotePartFile(f) {
+ 			continue
+ 		}
+-		res := me.allFilePiecesComplete(f)
++		res := me.allFilePiecesComplete(f, -1)
+ 		if res.Err != nil {
+ 			err = res.Err
+ 			return
+@@ -285,8 +313,9 @@ func (me *filePieceImpl) MarkComplete() (err error) {
+ // incomplete last time: it's usually still incomplete, or when pieces complete in order, the next
+ // incomplete piece follows it. Scanning from the file's first piece instead made completing a file
+ // of N pieces in order cost O(N²) completion lookups. The hint only changes the order pieces are
+-// checked in, a true result still requires every piece to be complete.
+-func (me *filePieceImpl) allFilePiecesComplete(f file) (ret g.Result[bool]) {
++// checked in, a true result still requires every piece to be complete. The piece complete is
++// taken as complete whatever its record (-1: none).
++func (me *filePieceImpl) allFilePiecesComplete(f file, complete int) (ret g.Result[bool]) {
+ 	begin, end := f.beginPieceIndex(), f.endPieceIndex()
+ 	start := int(f.incompleteHint.Load())
+ 	if start < begin || start >= end {
+@@ -295,6 +324,10 @@ func (me *filePieceImpl) allFilePiecesComplete(f file) (ret g.Result[bool]) {
+ 	for _, r := range [...][2]int{{start, end}, {begin, start}} {
+ 		p := r[0]
+ 		for cmpl := range GetPieceCompletionRange(me.t.pieceCompletion(), me.t.infoHash, r[0], r[1]) {
++			if p == complete {
++				p++
++				continue
++			}
+ 			if cmpl.Err != nil {
+ 				ret.Err = fmt.Errorf("error getting completion for piece %d: %w", p, cmpl.Err)
+ 				return
+diff --git a/storage/file-torrent.go b/storage/file-torrent.go
+index 79dc4e1..420b864 100644
+--- a/storage/file-torrent.go
++++ b/storage/file-torrent.go
+@@ -7,6 +7,7 @@ import (
+ 	"io/fs"
+ 	"log/slog"
+ 	"os"
++	"sync"
+ 
+ 	g "github.com/anacrolix/generics"
+ 	"github.com/anacrolix/missinggo/v2"
+@@ -25,6 +26,11 @@ type fileTorrentImpl struct {
+ 	checkpoint        *torrentCheckpointBuffer
+ 	// Save memory by pointing to the other data.
+ 	client *fileClientImpl
++	// markComplete is held by MarkComplete around "is the file complete,
++	// this piece aside", its flush and the record of the piece: two pieces
++	// that complete a file together, marked at once by two hashers, would
++	// each see the other not recorded yet, and neither would flush.
++	markComplete sync.Mutex
+ }
+ 
+ func (me *fileTorrentImpl) logger() *slog.Logger {
+-- 
+2.47.3
+

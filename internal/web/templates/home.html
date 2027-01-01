@@ -1,0 +1,14 @@
+{{define "content"}}
+<h1 class="sr">Home</h1>
+{{/* The hero is asked for when the page loads, so that the page does not wait for TMDB; until it comes, the same gradient. */}}
+<section class="hero herofallback herowait" id="hero" aria-hidden="true" hx-get="home/hero?s={{.Seed}}" hx-trigger="load" hx-swap="outerHTML"></section>
+<div class="homebody">
+{{if playerOn}}{{if .Wait}}{{template "watchwait" .Wait}}{{else}}{{template "continue" .Watching}}{{end}}{{end}}
+{{template "mine" .Mine}}
+{{if .List}}{{template "mylist" .List}}{{end}}
+{{range .Rows}}{{template "slot" .}}{{end}}
+<div class="slot-more" hx-get="home/righe?s={{.Seed}}" hx-trigger="intersect once" hx-swap="outerHTML" aria-hidden="true"></div>
+<p class="allgenres"><a href="esplora/">Tutti i generi</a></p>
+{{if not .Mine.Any}}<p class="empty">Ancora nessuna richiesta: cerca un titolo in alto per cominciare.</p>{{end}}
+</div>
+{{end}}

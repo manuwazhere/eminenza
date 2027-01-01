@@ -1,0 +1,90 @@
+{{define "layout"}}{{$look := look}}<!doctype html>
+<html lang="it" data-theme="{{$look.Theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="{{$look.Color}}">
+<meta name="application-name" content="{{appName}}">
+<meta name="mobile-web-app-capable" content="yes">
+<base href="{{.Root}}">
+<title>{{if .Title}}{{.Title}} · {{end}}{{appName}}</title>
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}'>
+<link rel="stylesheet" href="static/theme.css">
+<link rel="stylesheet" href="static/app.css">
+<link rel="icon" href="icona.svg?v={{$look.Icon}}" type="image/svg+xml" sizes="any">
+<link rel="icon" href="favicon-32.png?v={{$look.Icon}}" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.ico?v={{$look.Icon}}" sizes="16x16 32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v={{$look.Icon}}" sizes="180x180">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://image.tmdb.org">
+<script src="static/htmx.min.js" defer></script>
+<script src="static/app.js" defer></script>
+{{if playerOn}}<link rel="stylesheet" href="static/player/player.css">
+<script src="static/player/player.js" defer></script>
+{{end}}{{with .Script}}<script src="{{.}}" defer></script>{{end}}
+{{if and (eq $look.Theme "terminale") (eq .Nav "home")}}<script src="static/rain.js" defer></script>
+{{end}}{{block "head" .}}{{end}}</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+{{if not .Bare}}<header class="top">
+  <a{{if eq $look.Theme "terminale"}} aria-label="{{appName}}"{{end}} class="brand" href="./">{{appName}}</a>
+  <form class="search" action="cerca" method="get" role="search">
+    <label class="sr" for="q">Cerca film e serie</label>
+    <input id="q" type="search" name="q" value="{{.Q}}" placeholder="Cerca film e serie" autocomplete="off"
+      role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="sug-list"
+      hx-get="cerca" hx-trigger="input changed delay:300ms, search" hx-target="#suggerimenti" hx-swap="innerHTML" hx-sync="this:replace" hx-indicator="closest .search">
+    <div id="suggerimenti" class="suggest"></div>
+    <div id="sug-status" class="sr" role="status" aria-live="polite"></div>
+  </form>
+  <nav class="menu" aria-label="Principale">
+    <a href="./"{{if eq .Nav "home"}} aria-current="page"{{end}}>Home</a>
+    <a href="esplora/"{{if eq .Nav "esplora"}} aria-current="page"{{end}}>Esplora</a>
+    <a href="richieste"{{if eq .Nav "richieste"}} aria-current="page"{{end}}>Libreria</a>
+    <a href="lista"{{if eq .Nav "lista"}} aria-current="page"{{end}}>Lista</a>
+    {{if browseOn}}<a href="cerca-torrent"{{if eq .Nav "cercatorrent"}} aria-current="page"{{end}}>Cerca torrent</a>
+    {{end}}<a href="download"{{if eq .Nav "download"}} aria-current="page"{{end}}>Download</a>
+  </nav>
+  <div class="gear">
+    <button type="button" class="gearbtn{{if or (eq .Nav "orfani") (eq .Nav "stato") (eq .Nav "indexers") (eq .Nav "impostazioni")}} on{{end}}{{if eq .Nav "cercatorrent"}} onphone{{end}}" id="gear-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="gear-menu" aria-label="Altro: orfani, stato{{if indexersOn}}, indexers{{end}}{{if settingsOn}}, impostazioni{{end}}">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM19.4 13.5a7.7 7.7 0 0 0 0-3l1.9-1.5-1.9-3.3-2.3.9a7.6 7.6 0 0 0-2.6-1.5L14.1 2.6h-3.8L9.9 5.1a7.6 7.6 0 0 0-2.6 1.5l-2.3-.9-1.9 3.3 1.9 1.5a7.7 7.7 0 0 0 0 3l-1.9 1.5 1.9 3.3 2.3-.9a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h3.8l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.3.9 1.9-3.3z"/></svg>
+      <span id="gear-dot" hx-get="ingranaggio/punto" hx-trigger="load" hx-swap="innerHTML"></span>
+    </button>
+    <ul class="gearmenu" id="gear-menu" role="menu" aria-labelledby="gear-btn" hidden>
+      {{/* The entries are in alphabetical order (message 521): a new one goes in its place, not at the end. */}}
+      {{if browseOn}}<li role="none" class="gear-browse"><a role="menuitem" href="cerca-torrent"{{if eq .Nav "cercatorrent"}} aria-current="page"{{end}}>Cerca torrent</a></li>{{end}}
+      {{if settingsOn}}<li role="none"><a role="menuitem" href="impostazioni"{{if eq .Nav "impostazioni"}} aria-current="page"{{end}}>Impostazioni</a></li>{{end}}
+      {{if indexersOn}}<li role="none"><a role="menuitem" href="indexers"{{if eq .Nav "indexers"}} aria-current="page"{{end}}>Indexers<span id="ix-dot" hx-get="indexers/punto" hx-trigger="load" hx-swap="innerHTML"></span></a></li>{{end}}
+      <li role="none"><a role="menuitem" href="orfani"{{if eq .Nav "orfani"}} aria-current="page"{{end}}>Orfani<span id="orph-dot" hx-get="orfani/punto" hx-trigger="load" hx-swap="innerHTML"></span></a></li>
+      <li role="none"><a role="menuitem" href="stato"{{if eq .Nav "stato"}} aria-current="page"{{end}}>Stato</a></li>
+    </ul>
+  </div>
+</header>{{end}}
+{{if .Demo}}<p class="demobar">Prototipo con dati finti: nessun torrent vero, niente viene salvato. <button type="button" class="btn small" id="demo-fail">Simula 15 s senza risposta</button></p>{{end}}
+<div id="avvisi" role="alert">{{block "alert" .}}{{end}}</div>
+<div id="linkdown" class="linkdown" role="status" hidden>Connessione con {{appName}} persa: i dati sullo schermo sono fermi. Riprovo da solo…</div>
+{{if and $look.Waits (not .Bare) (ne .Nav "copia")}}{{with $look.Waits}}<section class="notice waits" aria-label="Dopo il ripristino">
+  <p><strong>{{with .CopyText}}Hai ripristinato {{.}}{{else}}I dati vengono da una copia di sicurezza{{end}}: {{appName}} aspetta te.</strong> Ricerche, controllo dei download e sostituzioni sono fermi finché non premi «Riprendi».{{if .Missing}} {{if eq .Missing 1}}Manca{{else}}Mancano{{end}} <strong>{{.Missing}} file su {{.Files}}</strong>: {{if eq .Missing 1}}non si riscarica da solo{{else}}non si riscaricano da soli{{end}}.{{else if and .Known .Files}} I file ci sono tutti.{{end}}</p>
+  <div class="waitacts">{{if .Known}}<form method="post" action="impostazioni/copia/riprendi"><input type="hidden" name="mancano" value="{{.Missing}}"><button class="btn primary" type="submit">Riprendi</button></form>{{end}}
+  <a class="btn" href="impostazioni/copia">{{if .Known}}Che cosa succede{{else}}Guarda e riprendi{{end}}</a></div>
+</section>{{end}}
+{{end}}<main id="contenuto"{{with .Class}} class="{{.}}"{{end}}>
+{{template "content" .}}
+</main>
+{{if not .Bare}}<footer class="foot">
+  <div class="attrib">
+    {{with logo2 "tmdb"}}<img class="logo logo-tmdb" src="{{.}}" alt="TMDB" height="20">{{end}}
+    <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  </div>
+  {{with logo2 "justwatch"}}<div class="logos"><img class="logo logo-justwatch" src="{{.}}" alt="JustWatch" height="20"></div>{{end}}
+</footer>{{end}}
+{{/* The window where a film is watched is outside of everything htmx replaces: the film does not stop when the page refreshes itself. */}}
+{{if playerOn}}{{template "player"}}{{end}}
+</body>
+</html>
+{{end}}
+
+{{/* a heading that sorts a table (message 470): its link, and the arrow of the current sort */}}
+{{/* the links and the forms of a part of a page that choose what a list shows (filters, headings that sort): only the list with the given id (data-inplace) is swapped, the page stays where it is (app.js); without the script they are links */}}
+{{define "inplace"}}hx-boost="true" hx-target="#{{.}}" hx-select="#{{.}}" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#{{.}}:replace"{{end}}
+{{define "sorthead"}}<a href="{{.Href}}" data-sort="{{.Key}}">{{.Label}}<span class="arrow" aria-hidden="true">{{if .Current}}{{if .Desc}} ▼{{else}} ▲{{end}}{{end}}</span></a>{{end}}

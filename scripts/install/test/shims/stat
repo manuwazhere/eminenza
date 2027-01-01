@@ -1,0 +1,8 @@
+#!/bin/bash
+# /state/owners: "PATH UID GID", owners that the namespace cannot have.
+if [ "$1" = -c ] && [ -e /state/owners ]; then
+	while read -r p u g; do
+		if [ "$p" = "${!#}" ]; then case $2 in "%u %g") echo "$u $g" ;; %u) echo "$u" ;; esac; exit 0; fi
+	done </state/owners
+fi
+exec /usr/bin/stat "$@"

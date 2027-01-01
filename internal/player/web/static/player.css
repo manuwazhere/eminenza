@@ -1,0 +1,187 @@
+/* the page where a film is watched: the whole of it, also out of the whole screen (message 662). Only the variables of theme.css. */
+.player { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; color: var(--text); background: #000; border: 0; }
+.player::backdrop { background: var(--shadow); }
+/* The whole screen was left, and nobody knows yet whether for the little window of the browser or for good: the page below is seen, not the window for a moment. The rules with :has are for the pictures before the script hears of it, .away for after. Opacity, and not display: a film in its little window goes on. */
+.player.away, .player.away::backdrop { opacity: 0; }
+.player:has(.playerbox.whole:not(:fullscreen):not(:has(:fullscreen))), .player:has(.playerbox.whole:not(:fullscreen):not(:has(:fullscreen)))::backdrop { opacity: 0; }
+.player:has(.playerbox.whole:not(:-webkit-full-screen):not(:has(:-webkit-full-screen))), .player:has(.playerbox.whole:not(:-webkit-full-screen):not(:has(:-webkit-full-screen)))::backdrop { opacity: 0; }
+.playerbox { --row: 52px; --cue: 27px; position: relative; width: 100%; height: 100%; background: #000; overflow: hidden; }
+.playerbox:focus { outline: none; } /* it has the keys, and is no command */
+.playerbox video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.playerbox.still { cursor: none; }
+/* The subtitles are drawn here, as the browsers draw theirs, and not by them: Safari and Firefox do not take a size or a place from a page. Above the row while it is seen, and above the box of the next episode when they would touch it (.lifted, player.js) */
+.playerlines { position: absolute; z-index: 1; left: 4%; right: 4%; bottom: calc(var(--row) + var(--s1)); display: flex; flex-direction: column; align-items: center; text-align: center; font-family: sans-serif; font-size: var(--cue); line-height: 1.3; color: #fff; pointer-events: none; }
+.playerlines p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.playerlines span { background: rgb(0 0 0 / .8); padding: 0 .25em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.playerbox.still:not(:has(.playerfoot :focus-visible)) .playerlines { bottom: 3%; }
+.playerbox .playerlines.lifted { bottom: calc(var(--row) + var(--next, 0px) + var(--s4)) !important; }
+/* the whole screen: the box and not the video, so that the sentences and the buttons are seen there too. Two rules: a browser drops a rule with a selector it does not know. */
+.playerbox:fullscreen { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; aspect-ratio: auto; border-radius: 0; }
+.playerbox:-webkit-full-screen { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; aspect-ratio: auto; border-radius: 0; }
+/* The two rows of commands, on the very edges. player.js puts them in the black above and below the film where there is enough of it (.bands, and --row is how high it is there, 52px at most); elsewhere they are on the film, with a shadow. The one above is over the cover too, so that there is always a way out. */
+.playerstrip { position: absolute; left: 0; right: 0; z-index: 2; display: flex; align-items: center; box-sizing: border-box; height: var(--row); padding: 0 max(var(--s3), env(safe-area-inset-right)) 0 max(var(--s3), env(safe-area-inset-left)); color: var(--text); transition: opacity .3s; }
+.playertop { top: 0; }
+.playerfoot { bottom: 0; }
+.playerstrip::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; height: 90px; pointer-events: none; }
+.playertop::before { top: 0; background: linear-gradient(color-mix(in srgb, #000 68%, transparent), transparent); }
+.playerfoot::before { bottom: 0; background: linear-gradient(transparent, color-mix(in srgb, #000 72%, transparent)); }
+.playerbox.bands .playerstrip::before { display: none; }
+.playerbox.still .playerstrip { opacity: 0; pointer-events: none; }
+.playerbox.still .playerstrip:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+.playercover:not([hidden]) ~ .playerfoot { display: none; }
+.playercover:not([hidden]) ~ .playertop::before { display: none; }
+/* At the end of the film only its window is left, and the way out: from the last picture, before the window is there. What ~ hides has to come after the cover in player.html. */
+.playerbox.over :is(.playerfoot, .playermid, .playernext, .playertop > :not(.playerback, .playertitles)), .playerbox.over .playertop::before { display: none !important; }
+.playerbox.whole #player-full { display: none; }
+.playertitles { flex: 1 1 auto; min-width: 0; }
+.playername { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); text-shadow: 0 1px 4px #000; }
+.playershort { display: none; }
+/* an episode: the show and, under it, the episode (.two); where the black is too low for two lines (.low) only the episode */
+.playertitles.two .playername { display: block; line-height: 1.25; }
+.playertitles.two .playershort { font-size: .85rem; font-weight: 400; color: color-mix(in srgb, var(--text) 80%, transparent); }
+.playerbox.low .playertitles.two #player-name { display: none; }
+.playerbox.low .playertitles.two .playershort { font-size: inherit; font-weight: 600; color: var(--text); }
+.playerkey { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-width: 2.75rem; height: 2.75rem; padding: 0 var(--s3); background: var(--surface); }
+.playerkey[hidden] { display: none; }
+/* in the rows a button is only its picture; what can be touched is 44px also where the row is lower */
+.playerstrip .playerkey { position: relative; height: 100%; padding: 0; font: inherit; font-weight: 600; color: var(--text); background: transparent; border: 0; cursor: pointer; }
+.playerstrip .playerkey::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: max(100%, 2.75rem); }
+.playerfoot .playerkey::after { top: auto; bottom: 0; }
+.playerstrip svg { flex: none; filter: drop-shadow(0 1px 2px #000); }
+.playerstrip .playerword, .playertime { text-shadow: 0 1px 4px #000; }
+.playerstrip #player-tracks { padding: 0 var(--s3); }
+.playerstrip .playerkey:disabled { opacity: 1; color: color-mix(in srgb, var(--text) 45%, transparent); cursor: default; }
+.playerstrip .playerkey:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .playerstrip .playerkey:hover:not(:disabled) { color: var(--accent-warm); } }
+.playerstrip .playerkey[aria-pressed="true"]:not(#player-mute) { color: var(--accent-warm); }
+.playerup, .playerdown { display: inline-flex; }
+.playerdown, .playerbox.stopped :is(#player-play, #player-mid-play) .playerup, .playerbox.silent #player-mute .playerup { display: none; }
+.playerbox.stopped :is(#player-play, #player-mid-play) .playerdown, .playerbox.silent #player-mute .playerdown { display: inline-flex; }
+.playertime { flex: none; padding: 0 var(--s3); font-size: .95rem; font-variant-numeric: tabular-nums; }
+#player-length { padding-right: var(--s2); }
+/* the bar: a thin line, and the whole height of the row to take it */
+.playerline { position: relative; flex: 1 1 auto; min-width: 2rem; height: 100%; cursor: pointer; touch-action: none; }
+.playerline::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: max(100%, 2.75rem); }
+.playerline:focus-visible { outline-offset: -6px; }
+.playerrail { position: absolute; left: 0; right: 0; top: calc(50% - 2.5px); height: 5px; overflow: hidden; border-radius: var(--radius-bar-thin); background: color-mix(in srgb, var(--text) 32%, transparent); }
+.playerhad, .playerdone { position: absolute; top: 0; bottom: 0; left: 0; width: 0; }
+.playerhad { background: color-mix(in srgb, var(--text) 45%, transparent); }
+.playerdone { background: var(--accent-warm); }
+.playerknob { position: absolute; top: calc(50% - 7px); left: 0; width: 14px; height: 14px; margin-left: -7px; border-radius: var(--radius-pill); background: var(--accent-warm); pointer-events: none; }
+.playerpoint { position: absolute; bottom: calc(50% + 14px); left: 0; transform: translateX(-50%); padding: 2px var(--s2); font-size: .85rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); pointer-events: none; }
+.playerpoint[hidden] { display: none; }
+.playervolume { flex: none; display: flex; align-items: center; height: 100%; padding-right: var(--s2); }
+.playervolume[hidden] { display: none; }
+.playervolume input { width: 5.75rem; height: 100%; margin: 0; accent-color: var(--text); cursor: pointer; }
+.playervolume input[hidden] { display: none; }
+.player.finger .playervolume { display: none; } /* a phone has its own keys: what counts is the finger, the last thing used (player.js), for a Samsung says that it hovers */
+/* with a finger: the pause and the 10 seconds large in the middle, with the rows, and the bar takes their room below */
+.playermid { display: none; position: absolute; z-index: 1; inset: 0; align-items: center; justify-content: center; gap: clamp(1.5rem, 6vw, 3.25rem); pointer-events: none; transition: opacity .3s; }
+.player.finger .playermid { display: flex; }
+.playermid button { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; color: var(--text); background: rgb(0 0 0 / .5); border: 0; border-radius: 50%; pointer-events: auto; cursor: pointer; }
+.playermid #player-mid-play { width: 76px; height: 76px; }
+.playermid svg { width: 28px; height: 28px; }
+.playermid #player-mid-play svg { width: 38px; height: 38px; }
+.playerbox.still .playermid { opacity: 0; }
+.playerbox.still .playermid button { pointer-events: none; }
+.playerbox.waiting #player-mid-play { visibility: hidden; }
+.playercover:not([hidden]) ~ .playermid { display: none !important; }
+.player.finger :is(#player-back, #player-play, #player-on) { display: none; }
+/* the film waits for its data; the browser said it with its own commands */
+.playerwait { position: absolute; top: calc(50% - 24px); left: calc(50% - 24px); box-sizing: border-box; width: 48px; height: 48px; border: 4px solid color-mix(in srgb, var(--text) 30%, transparent); border-top-color: var(--accent-warm); border-radius: var(--radius-pill); pointer-events: none; animation: playerwait 1s linear infinite; }
+.playerwait[hidden] { display: none; }
+@keyframes playerwait { to { transform: rotate(360deg); } }
+.playercasting { position: absolute; top: calc(50% + 40px); left: 50%; transform: translateX(-50%); margin: 0; padding: var(--s2) var(--s3); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); pointer-events: none; }
+.playercasting:empty { display: none; }
+.playerkey[aria-expanded="true"] { border-color: var(--accent-warm); color: var(--accent-warm); }
+.playerpanel { position: absolute; z-index: 3; top: calc(var(--row) + var(--s2)); right: var(--s4); width: min(30rem, calc(100% - 2 * var(--s4))); max-height: calc(100% - var(--row) - var(--s4)); overflow: auto; box-sizing: border-box; display: none; grid-template-columns: 1fr 1fr; gap: var(--s3); padding: var(--s3); font-size: .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.playerpanel:not([hidden]) { display: grid; }
+.playerpanel h3 { margin: 0 0 var(--s1); font-size: .8rem; color: var(--muted); }
+.playerrow { display: block; width: 100%; min-height: 2rem; padding: var(--s1) var(--s2); text-align: left; font: inherit; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; }
+.playerrow[aria-pressed="true"] { border-color: var(--accent-warm); color: var(--accent-warm); }
+.playerrow:disabled { color: var(--muted); cursor: default; }
+@media (hover: hover) { .playerrow:hover:not(:disabled) { background: var(--surface-2); } }
+.player.finger .playerrow { min-height: 2.125rem; }
+.playertune { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding-top: var(--s2); border-top: 1px solid var(--line); }
+.playerstep { display: flex; align-items: center; gap: var(--s1); }
+.playerstep > span { margin-right: var(--s1); color: var(--muted); }
+.playerstep output { min-width: 2.9rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.playerstep button { width: 2rem; height: 2rem; padding: 0; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: var(--radius-ctl); cursor: pointer; }
+.playerstep button:disabled { opacity: .4; cursor: default; }
+.playertune .playerkey { min-width: 2rem; height: 2rem; margin-left: auto; padding: 0; color: var(--text); background: transparent; border: 0; cursor: pointer; }
+/* With a finger the size, the speed and the (i) are in one row on a phone on its side: the space between them gives way first, for the letters are of the phone. A key is touched a little around it too, never as far as the next one. */
+.player.finger .playertune { gap: var(--s2) var(--s1); justify-content: space-between; }
+.player.finger .playertune :is(.playerstep button, .playerkey) { position: relative; width: 2.125rem; min-width: 2.125rem; height: 2.125rem; }
+.player.finger .playertune :is(.playerstep button, .playerkey)::after { content: ""; position: absolute; inset: -4px -2px; }
+.player.finger .playertune .playerkey { margin-left: 0; }
+.player.finger .playerstep { gap: 2px; }
+.player.finger .playerstep output { min-width: 2.8rem; }
+/* the next episode, in the corner, while the film goes on to its end */
+.playernext { position: absolute; z-index: 2; right: max(var(--s4), env(safe-area-inset-right)); bottom: calc(var(--row) + var(--s2)); box-sizing: border-box; width: min(16.5rem, calc(100% - 2 * var(--s4))); padding: var(--s3); background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); border-radius: var(--radius); }
+.playernext[hidden] { display: none; }
+.playernext p { margin: 0; }
+.playernextwhen { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.playernextname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playernextline { height: 3px; margin: var(--s2) 0; overflow: hidden; border-radius: var(--radius-bar-thin); background: color-mix(in srgb, var(--text) 32%, transparent); }
+.playernextline > div { width: 0; height: 100%; background: var(--accent-warm); }
+.playernextbuttons { display: flex; gap: var(--s2); }
+.playercover:not([hidden]) ~ .playernext { display: none; }
+/* what the file is and how it goes: it stays when the strip goes away */
+.playerinfo { position: absolute; z-index: 3; top: var(--s3); left: var(--s3); width: min(33rem, calc(100% - 2 * var(--s3))); max-height: calc(100% - 2 * var(--s3)); overflow: auto; box-sizing: border-box; padding: var(--s3) var(--s4) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: .9rem; }
+.playerinfo[hidden] { display: none; }
+.playerbox .playerinfo { top: calc(var(--row) + var(--s2)); max-height: calc(100% - var(--row) - var(--s4)); }
+.playerbox.whole .playerinfo { left: var(--s4); max-height: calc(100% - 2 * var(--row) - var(--s4)); }
+.playerinfohead { display: flex; align-items: center; justify-content: space-between; }
+.playerinfohead h3 { margin: 0; font-size: 1rem; color: var(--text); }
+.playerx { width: 2.75rem; height: 2.75rem; margin-right: calc(-1 * var(--s3)); font: inherit; font-size: 1.4rem; line-height: 1; color: var(--muted); background: transparent; border: 0; cursor: pointer; }
+.playergroups { display: grid; gap: var(--s3); }
+.playergroups h4 { margin: 0 0 var(--s1); font-size: .9rem; color: var(--accent-warm); }
+.playergroups dl { display: grid; grid-template-columns: 8.5rem 1fr; gap: 2px var(--s3); margin: 0; }
+.playergroups dt { color: var(--muted); }
+.playergroups dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* what is good to know, over the picture for some seconds; the clicks go to the video under it */
+.playersays { position: absolute; z-index: 1; top: calc(var(--row) + var(--s2)); left: var(--s3); right: var(--s3); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); pointer-events: none; }
+.playersays > p:empty { display: none; }
+.playersays .playerhint { align-self: center; }
+.playernotices { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); transition: opacity .5s; }
+.playernotices.gone { opacity: 0; }
+.playersays p { margin: 0; padding: var(--s2) var(--s3); font-size: .9rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.playercover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding: var(--s4); text-align: center; background: var(--bg); }
+.playercover[hidden] { display: none; }
+.playerapart { z-index: 1; }
+.playercover.ended { background: color-mix(in srgb, var(--bg) 80%, transparent); }
+.playercover p { margin: 0; max-width: 34rem; }
+.playercover.ended #player-text { font-size: 1.25rem; }
+.playercover .playerless { color: var(--muted); }
+.playerless:empty { display: none; }
+.playerbuttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s3); }
+@media (max-width: 700px) {
+  .playersays { left: var(--s2); right: var(--s2); gap: var(--s1); }
+  .playersays p { padding: var(--s1) var(--s2); font-size: .8rem; }
+  .playercover { gap: var(--s2); padding: var(--s2); }
+}
+/* a phone, on its side too: little room for words */
+@media (max-width: 700px), (max-height: 500px) {
+  .playerstrip .playerword, .playername { display: none; }
+  .playerstrip .playershort { display: block; }
+  .playerstrip #player-tracks { padding: 0; }
+  .playertime { padding: 0 var(--s2); }
+  .playerbox.whole .playerinfo { left: var(--s3); max-height: calc(100% - var(--row) - var(--s4)); }
+  .playerpanel { right: var(--s3); width: min(30rem, calc(100% - 2 * var(--s3))); }
+}
+/* upright: one column, from below; the row may take two lines */
+@media (max-width: 480px) {
+  .playerpanel, .playerbox .playerinfo { box-sizing: border-box; top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-height: 62%; border-radius: var(--radius) var(--radius) 0 0; }
+  .playerpanel { grid-template-columns: 1fr; }
+  /* two rows: the names on the left, and the keys and the value of one under those of the other, whatever the letters */
+  .player.finger .playertune { display: grid; grid-template-columns: repeat(4, auto) 1fr; gap: var(--s2) 2px; }
+  .player.finger .playerstep { display: contents; }
+  .player.finger .playerstep > span { grid-column: 1; margin-right: var(--s2); }
+  .player.finger .playertune .playerkey { justify-self: end; }
+}
+@media (max-height: 500px) { .playerbox .playerinfo { width: min(46rem, calc(100% - 2 * var(--s3))); padding-top: 0; font-size: .85rem; } }
+@media (max-height: 500px) and (min-width: 600px) {
+  .playergroups { grid-template-columns: 1fr 1fr; align-items: start; }
+  .playergroups dl { grid-template-columns: 8rem 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .playernotices, .playerstrip, .playermid { transition: none; } .playerwait { animation-duration: 4s; } }

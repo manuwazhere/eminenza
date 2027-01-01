@@ -1,0 +1,13 @@
+{
+  "id": 8801,
+  "name": "Stagione 1",
+  "season_number": 1,
+  "air_date": "2024-03-01",
+  "episodes": [
+    {"episode_number": 1, "name": "Uno", "air_date": "2024-03-01", "runtime": 52},
+    {"episode_number": 2, "name": "Due", "air_date": "2024-03-08", "runtime": 52},
+    {"episode_number": 3, "name": "Tre", "air_date": "2024-03-15", "runtime": 48},
+    {"episode_number": 4, "name": "Quattro", "air_date": "2024-03-22", "runtime": 0},
+    {"episode_number": 5, "name": "Cinque", "air_date": null, "runtime": null}
+  ]
+}

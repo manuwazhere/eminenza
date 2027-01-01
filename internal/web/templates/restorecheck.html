@@ -1,0 +1,59 @@
+{{define "content"}}
+<h1>Ripristina da una copia di sicurezza</h1>
+<p class="lead">Guarda che cosa c'è dentro e dove stanno i file. Finché non confermi non cambia niente.</p>
+{{with .Notice}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+<form method="post" action="benvenuto/ripristina/conferma" novalidate data-setup="benvenuto/" data-plan="benvenuto/ripristina/controllo">
+  <button class="sr" type="submit" name="azione" value="controlla" tabindex="-1" aria-hidden="true">Controlla</button>
+  <section class="wbox" aria-labelledby="h-copia">
+    <h2 id="h-copia">La copia</h2>
+    <dl class="stkv strows">
+      <div><dt>Fatta il</dt><dd>{{.When}}</dd></div>
+      <div><dt>Versione</dt><dd>{{.Version}}</dd></div>
+      <div><dt>Dentro</dt><dd>{{.Movies}} film, {{.Shows}} serie, {{.Torrents}} torrent</dd></div>
+    </dl>
+  </section>
+  <section class="wbox" aria-labelledby="h-cartelle">
+    <h2 id="h-cartelle">Cartelle</h2>
+    <p class="note">Sono quelle della copia. Se i file adesso stanno altrove, scrivi dove: {{appName}} cambia i percorsi, i file non li sposta.</p>
+    {{range .Folders}}<div class="wrow">
+      <label for="f-{{.Key}}">{{.Label}}</label>
+      <input id="f-{{.Key}}" type="text" name="{{.Key}}" value="{{.Value}}" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="e-{{.Key}}"{{if .Error}} aria-invalid="true"{{end}} data-dir>
+      <button class="btn" type="button" aria-label="Sfoglia: {{.Label}}" data-browse="f-{{.Key}}" hidden>Sfoglia…</button>
+      <div class="wunder"><p class="said bad" id="e-{{.Key}}" role="status">{{.Error}}</p>
+      <button class="btn small" type="submit" name="azione" value="crea:{{.Key}}" data-make="f-{{.Key}}"{{if not .ToMake}} hidden{{end}}>Crea la cartella</button></div>
+    </div>
+    {{end}}
+    <div data-dirs role="status">{{with .Checked}}{{if .Text}}<p class="said{{if not .OK}} bad{{end}}">{{if .OK}}✓ {{end}}{{.Text}}</p>{{end}}{{range .Warnings}}<p class="said">{{.}}</p>{{end}}{{end}}</div>
+    <button class="btn" type="submit" name="azione" value="controlla" data-noscript>Controlla le cartelle</button>
+  </section>
+  <section class="wbox" aria-labelledby="h-file" id="piano-file" aria-live="polite" data-fresh>
+    <h2 id="h-file">File</h2>
+    {{if not .Good}}<p class="said">Prima sistema le cartelle, poi si contano.</p>
+    {{else if .Plan.Missing}}<p class="said bad">{{if .Plan.Found}}{{if eq .Plan.Found 1}}Trovato 1{{else}}Trovati {{.Plan.Found}}{{end}}, {{if eq .Plan.Missing 1}}ne manca 1{{else}}ne mancano {{.Plan.Missing}}{{end}}{{else}}Non se ne trova nessuno: {{if eq .Plan.Missing 1}}ne manca 1{{else}}ne mancano {{.Plan.Missing}}{{end}}{{end}}. Per esempio:</p>
+    <p class="said">{{.Plan.Example}}</p>
+    <p class="said">Se le cartelle non sono quelle giuste, correggile adesso. Puoi anche andare avanti: quello che manca non si riscarica da solo.</p>
+    {{else if .Plan.Found}}<p class="said">✓ {{if eq .Plan.Found 1}}C'è l'unico file che la copia ricorda.{{else}}Ci sono tutti: {{.Plan.Found}}.{{end}}</p>
+    {{else}}<p class="said">La copia non ricorda nessun file.</p>{{end}}
+  </section>
+  {{if and .KeySet (not .KeyError)}}<details class="wbox wfold"><summary>Cambia la chiave di TMDB</summary>{{template "restorekey" .}}</details>
+  {{else}}<section class="wbox" aria-labelledby="h-chiave"><h2 id="h-chiave">Chiave di TMDB</h2>{{template "restorekey" .}}</section>{{end}}
+  <div id="piano-fine" data-fresh>
+    <input type="hidden" name="piano" value="{{.Plan.Token}}">
+    {{if .Good}}<p class="note restorenext">{{appName}} si riavvia con i dati della copia, poi aspetta: niente parte da solo finché non premi «Riprendi».</p>{{end}}
+    <div class="wend">
+      <a class="btn" href="benvenuto/ripristina">Scegli un'altra copia</a>
+      {{if .Good}}<button class="btn primary" type="submit" name="azione" value="conferma" data-busy="Preparo…">Ripristina</button>{{end}}
+    </div>
+  </div>
+</form>
+{{end}}
+{{define "restorekey"}}
+    <p class="note" id="d-TMDB_READ_TOKEN">{{if .KeySet}}C'è già nella copia: scrivine una solo per cambiarla.{{else}}Nella copia non c'è. Scrivila qui, o la chiede la pagina dopo.{{end}}</p>
+    <div class="wkey">
+      <input id="f-TMDB_READ_TOKEN" type="password" name="TMDB_READ_TOKEN" value="" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-label="Chiave di TMDB" aria-describedby="d-TMDB_READ_TOKEN e-TMDB_READ_TOKEN"{{if .KeyError}} aria-invalid="true"{{end}} data-key>
+      <button class="btn" type="button" data-try hidden>Prova</button>
+    </div>
+    <p class="said bad" id="e-TMDB_READ_TOKEN" role="status">{{.KeyError}}</p>
+{{end}}
+{{define "head"}}<script src="static/setup.js" defer></script>
+{{end}}

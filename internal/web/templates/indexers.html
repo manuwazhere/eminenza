@@ -1,0 +1,190 @@
+{{define "ixsetting"}}{{with .F}}{{if eq .Type "password"}}<input id="{{$.ID}}{{.Name}}" name="set-{{.Name}}" type="password" autocomplete="new-password"{{if .Saved}} placeholder="già impostata"{{end}}>
+{{- else if eq .Type "checkbox"}}<input id="{{$.ID}}{{.Name}}" name="set-{{.Name}}" type="checkbox" value="true"{{if .Checked}} checked{{end}}>
+{{- else if eq .Type "select"}}<select id="{{$.ID}}{{.Name}}" name="set-{{.Name}}"><button type="button" data-labels="{{range .Options}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{range .Options}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+{{- else}}<input id="{{$.ID}}{{.Name}}" name="set-{{.Name}}" type="text" value="{{.Value}}" autocomplete="off">{{end}}{{end}}{{end}}
+
+{{/* a setting of a definition: one per line, the label above the field (beside a checkbox), the text of the definition small under it */}}
+{{define "ixfield"}}{{with .F}}{{if eq .Type "info"}}<p class="ixnote ixinfo">{{with .Label}}<strong>{{.}}</strong>: {{end}}{{.Note}}</p>{{else}}<div class="ixfield{{if eq .Type "checkbox"}} ixcheck{{end}}">
+  {{- if eq .Type "checkbox"}}{{template "ixsetting" $}}<label for="{{$.ID}}{{.Name}}">{{.Label}}</label>
+  {{- else}}<label for="{{$.ID}}{{.Name}}">{{.Label}}</label>{{template "ixsetting" $}}{{end}}
+  {{- with .Note}}<small class="ixnote">{{.}}</small>{{end}}</div>{{end}}{{end}}{{end}}
+
+{{define "content"}}
+<h1>Indexers</h1>
+<p class="lead{{if .ModeOff}} ixoff{{end}}">{{.Mode}}</p>
+{{with .Error}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+<div id="ix-esiti" role="status">
+{{range .Notices}}<div class="notice{{if .Running}} ixrun{{else if .OK}} ok{{else}} error{{end}}"><p>{{.Text}}</p>{{with .Lines}}<ul class="ixlines">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}</div>
+{{end}}
+</div>
+{{if .Running}}<div hidden hx-get="indexers/stato" hx-trigger="every 2s" hx-swap="none"></div>{{end}}
+
+{{if not .Full}}<p><a href="indexers">← Indexers</a></p>{{end}}
+
+{{with .Delete}}
+<section class="ixbox" aria-labelledby="h-elimina">
+  <h2 id="h-elimina">Eliminare «{{.Name}}»?</h2>
+  <p>L'indexer esce dalla tabella e dalle ricerche, con i cookie del suo solver. La definizione resta nel catalogo: si può aggiungere di nuovo.</p>
+  <form method="post" action="indexers/{{.ID}}/elimina" class="ixactions"><input type="hidden" name="versione" value="{{.DefSHA}}">
+    <button type="submit" class="btn danger">Elimina</button>
+    <a class="btn" href="indexers">Annulla</a>
+  </form>
+</section>
+{{end}}
+
+{{with .Update}}
+<section class="ixbox ixwide" aria-labelledby="h-diff">
+  <h2 id="h-diff">{{if eq .Kind "disk"}}Definizione di «{{.Name}}» cambiata sul disco{{else if eq .Kind "upload"}}Nuova versione della definizione tua «{{.Name}}»{{else}}Aggiornamento della definizione di «{{.Name}}»{{end}}</h2>
+  {{if eq .Kind "disk"}}<p>Il file in <code>indexer/</code> della cartella dei dati non è più quello confermato: l'indexer è fermo finché non applichi le differenze (o non lo elimini).</p>{{end}}
+  {{if or .DomainChanged .Removed .NewHosts}}<div class="ixdomains" role="alert">
+    {{if .NewHosts}}<p class="ixred">Host nuovi a cui andranno le richieste{{if .Credentials}}, con le tue credenziali{{end}}: {{range $i, $h := .NewHosts}}{{if $i}}, {{end}}{{$h}}{{end}}</p>{{end}}
+    {{if .DomainChanged}}<p class="ixred">{{.Domain}}</p>{{end}}
+    {{with .Removed}}<p class="ixred">Domini tolti: {{range $i, $d := .}}{{if $i}}, {{end}}{{$d}}{{end}}</p>{{end}}
+  </div>{{end}}
+  {{if not .DomainChanged}}<p>{{.Domain}}</p>{{end}}
+  {{with .Added}}<p>Domini nuovi: {{range $i, $d := .}}{{if $i}}, {{end}}{{$d}}{{end}}</p>{{end}}
+  {{if .Login}}<p>La nuova definizione fa il login: dopo l'aggiornamento controlla le impostazioni dell'indexer.</p>{{end}}
+  {{with .NeedValues}}<p>Impostazioni che vogliono un valore nuovo: {{range $i, $n := .}}{{if $i}}, {{end}}{{$n}}{{end}}.</p>{{end}}
+  {{with .Unsupported}}<p class="notice error">Questa definizione non si può usare ({{.}}): l'indexer tiene quella che ha.</p>{{end}}
+  <div class="ixdiffwrap"><table class="ixdiff">
+    <thead><tr><th scope="col">prima</th><th scope="col">dopo</th><th scope="col"><span class="sr">Riga</span></th></tr></thead>
+    <tbody>{{range .Lines}}<tr class="{{if eq .Op "-"}}ixdel{{else if eq .Op "+"}}ixadd{{else if eq .Op "…"}}ixskip{{end}}"><td>{{if .Old}}{{.Old}}{{end}}</td><td>{{if .New}}{{.New}}{{end}}</td><td><code>{{if eq .Op "…"}}{{.Text}}{{else}}{{.Op}} {{.Text}}{{end}}</code></td></tr>
+    {{end}}</tbody>
+  </table></div>
+  <form method="post" action="{{if .Action}}{{.Action}}{{else}}indexers/{{.ID}}/aggiornamento{{end}}" class="ixactions">
+    <input type="hidden" name="da" value="{{.From}}"><input type="hidden" name="a" value="{{.To}}">
+    {{if not .Unsupported}}<button type="submit" name="azione" value="applica" class="btn primary">Applica</button>{{end}}
+    {{if .Ignorable}}<button type="submit" name="azione" value="lascia" class="btn">Lascia com'è</button>{{end}}
+    <a class="btn" href="indexers">Annulla</a>
+  </form>
+  {{if .Ignorable}}<p class="note">«Lascia com'è» tiene la definizione di ora finché nel catalogo non ne esce un'altra versione.</p>{{end}}
+</section>
+{{end}}
+
+{{with .OwnDelete}}
+<section class="ixbox" aria-labelledby="h-elimina-tua">
+  <h2 id="h-elimina-tua">Eliminare la definizione tua «{{.ID}}»?</h2>
+  <p>Il file <code>{{.ID}}.yml</code> esce dalla cartella delle definizioni tue. Prima puoi scaricarlo: <a href="indexers/tue/{{.ID}}/scarica">Scarica</a>.</p>
+  <form method="post" action="indexers/tue/{{.ID}}/elimina" class="ixactions">
+    <button type="submit" class="btn danger">Elimina</button>
+    <a class="btn" href="indexers">Annulla</a>
+  </form>
+</section>
+{{end}}
+
+{{with .Add}}
+<section class="ixbox" aria-labelledby="h-aggiungi">
+  <h2 id="h-aggiungi">Aggiungi «{{.Name}}»</h2>
+  <p class="note">{{if .Own}}Definizione tua · {{end}}{{.Type}} · {{.Language}} · <code>{{.ID}}</code>{{if .Solver}} · la definizione si aspetta un solver (FlareSolverr){{end}}</p>
+  {{if .Also}}<p class="note">{{if .Own}}La stessa definizione c'è anche nel catalogo: <a href="indexers/aggiungi?def={{.ID}}">aggiungi quella</a> (riceve gli aggiornamenti del catalogo).{{else}}C'è anche una definizione tua con questo id: <a href="indexers/aggiungi?def={{.ID}}&amp;origine=tue">aggiungi quella</a> (non riceve mai gli aggiornamenti del catalogo).{{end}}</p>{{end}}
+  <p>Prima di salvarlo parte una ricerca di prova: l'indexer si aggiunge solo se trova qualcosa.</p>
+  <form method="post" action="indexers/aggiungi" class="ixform">
+    <input type="hidden" name="def" value="{{.ID}}"><input type="hidden" name="versione" value="{{.SHA}}">{{if .Own}}<input type="hidden" name="origine" value="tue">{{end}}
+    <div class="ixfield"><label for="ix-base">Dominio</label>
+    <select id="ix-base" name="base"><button type="button" data-labels="{{range $i, $l := .Links}}{{$l}}{{if not $i}} (il primo della definizione){{end}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{range $i, $l := .Links}}<option value="{{if $i}}{{$l}}{{end}}">{{$l}}{{if not $i}} (il primo della definizione){{end}}</option>{{end}}</select></div>
+    <div class="ixfield"><label for="ix-timeout">Timeout di ogni richiesta, in secondi</label>
+    <span class="ixsecs"><input id="ix-timeout" name="timeout" type="text" inputmode="numeric" size="4" placeholder="{{$.Default}}"> s</span>
+    <small class="ixnote">Vuoto: INDEXER_TIMEOUT ({{$.Default}} s).</small></div>
+    <div class="ixfield"><label for="ix-solver">Solver</label>
+    <select id="ix-solver" name="solver"><button type="button" data-labels="auto: solo dopo una verifica&#10;sempre&#10;mai"><selectedcontent></selectedcontent></button><option value="auto">auto: solo dopo una verifica</option><option value="always">sempre</option><option value="never">mai</option></select></div>
+    {{if .Settings}}<h3 class="ixgroup">Impostazioni della definizione</h3>{{end}}
+    {{if .Login}}<p class="ixlogin">Login su: il dominio scelto sopra. La ricerca di prova fa anche il login.</p>{{end}}
+    {{with .Hosts}}<p class="ixlogin">Le credenziali possono andare solo a questi host: {{range $i, $h := .}}{{if $i}}, {{end}}{{$h}}{{end}}.</p>{{end}}
+    {{range .Settings}}{{template "ixfield" (ixsetting "ix-set-" .)}}
+    {{end}}
+    <div class="ixactions"><button type="submit" class="btn primary">Prova e aggiungi</button> <a class="btn" href="indexers">Annulla</a></div>
+  </form>
+</section>
+{{end}}
+
+{{if .Full}}
+<section class="ixfull" aria-labelledby="h-aggiunti">
+  <h2 id="h-aggiunti">Indexer aggiunti</h2>
+  {{if not .Rows}}<p class="note">Nessun indexer.</p>{{else}}
+  <div class="ixtablewrap"><table class="ixtable ixlist">
+    <thead><tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col">Dominio</th><th scope="col">Ultima ricerca</th><th scope="col">Durata</th><th scope="col">Inviate in 30 giorni</th><th scope="col">Stato</th><th scope="col">Timeout e solver</th><th scope="col">Azioni</th></tr></thead>
+    <tbody>
+    {{range .Rows}}<tr id="ix-{{.ID}}" class="{{if not .Enabled}}ixdisabled{{end}}" data-inplace="sw-{{.ID}}">
+      <th scope="row">{{.Name}}<span class="ixdef"><code>{{.DefID}}</code>{{if .Own}} · definizione tua{{end}}</span><span class="ixmeta">{{.Type}} · inviate in 30&nbsp;giorni: {{.Sent}}</span>{{$rid := .ID}}{{with index $.Updates .ID}}<span class="ixupd{{with .Tone}} tone-{{.}}{{end}}">{{.Text}}{{if .Diff}} <a class="btn small" href="indexers/{{$rid}}/aggiornamento">Vedi differenze</a>{{end}}</span>{{end}}</th>
+      <td class="ixc-type">{{.Type}}</td>
+      <td class="ixc-dom" title="{{.Domain}}">{{.Domain}}</td>
+      <td class="ixc-last ixlast{{with .LastTone}} tone-{{.}}{{end}}">{{.Last}}{{with .Rows}}<span class="sub">{{.}}</span>{{end}}</td>
+      <td class="ixc-took">{{.Took}}</td>
+      <td class="ixc-sent">{{.Sent}}</td>
+      <td class="ixc-state">{{/* only this row is swapped (app.js, data-inplace): the page, the fields of the other rows and the details open stay as they are */}}<form method="post" action="indexers/{{.ID}}/attiva" hx-boost="true" hx-target="#ix-{{.ID}}" hx-select="#ix-{{.ID}}" hx-swap="outerHTML show:none" hx-push-url="false" hx-sync="#ix-{{.ID}}:drop"><input type="hidden" name="attivo" value="{{if .Enabled}}0{{else}}1{{end}}"><button type="submit" class="btn small switch" id="sw-{{.ID}}" role="switch" aria-checked="{{.Enabled}}" aria-label="Usa {{.Name}} nelle ricerche"><span class="swtrack"></span><span aria-hidden="true">{{if .Enabled}}Attivo{{else}}Disattivato{{end}}</span></button></form></td>
+      <td class="ixc-set"><form method="post" action="indexers/{{.ID}}/imposta" class="ixset">
+        <span class="ixopt"><label for="t-{{.ID}}">Timeout<span class="sr"> in secondi di {{.Name}}</span></label><span class="ixsecs"><input id="t-{{.ID}}" name="timeout" type="text" inputmode="numeric" size="4" value="{{if .Timeout}}{{.Timeout}}{{end}}" placeholder="{{.Default}}"> s</span></span>
+        <span class="ixopt"><label for="s-{{.ID}}">Solver<span class="sr"> di {{.Name}}</span></label><select id="s-{{.ID}}" name="solver"><button type="button" data-labels="auto&#10;always&#10;never"><selectedcontent></selectedcontent></button>{{$sv := .Solver}}{{range split "auto always never"}}<option value="{{.}}"{{if eq . $sv}} selected{{end}}>{{.}}</option>{{end}}</select></span>
+        <button type="submit" class="btn small">Salva</button></form></td>
+      <td class="ixactions"><form method="post" action="indexers/{{.ID}}/prova"><button type="submit" class="btn small">Prova</button></form> <a class="btn small danger-outline" href="indexers/{{.ID}}/elimina">Elimina…</a></td>
+    </tr>
+    {{if .Settings}}{{$id := .ID}}<tr class="ixsettings{{if not .Enabled}} ixdisabled{{end}}"><td colspan="9"><details><summary>Impostazioni della definizione di {{.Name}}{{with .LoginHost}} · login su {{.}}{{end}}</summary>
+      <form method="post" action="indexers/{{.ID}}/credenziali" class="ixform"><input type="hidden" name="versione" value="{{.DefSHA}}">
+        {{with .LoginHost}}<p class="ixlogin">Login su: {{.}}.</p>{{end}}{{with .Hosts}}<p class="ixlogin">Le credenziali possono andare solo a questi host: {{range $i, $h := .}}{{if $i}}, {{end}}{{$h}}{{end}}.</p>{{end}}
+        {{range .Settings}}{{template "ixfield" (ixsetting (printf "r%d-set-" $id) .)}}
+        {{end}}
+        <div class="ixactions"><button type="submit" class="btn small">Salva le impostazioni di {{.Name}}</button></div>
+        {{if .LoginHost}}<p class="note">Password vuota: resta quella salvata. Dopo il salvataggio la prossima ricerca rifà il login.</p>{{end}}
+      </form></details></td></tr>{{end}}
+    {{end}}</tbody>
+  </table></div>
+  <p class="note">Timeout: vuoto = {{.Default}} s (INDEXER_TIMEOUT). Solver: con <em>auto</em> FlareSolverr si usa solo quando il sito chiede una verifica; con <em>sempre</em> per ogni richiesta; con <em>mai</em> non si usa, e una verifica conta come errore.</p>
+  {{end}}
+</section>
+
+<section aria-labelledby="h-tue">
+  <h2 id="h-tue">Definizioni tue</h2>
+  <p class="note">Per un tracker che il catalogo di Prowlarr non ha, oppure per una definizione corretta da te: un file <code>.yml</code> nello stesso formato. Un indexer aggiunto da qui non riceve mai gli aggiornamenti del catalogo; se il file cambia sul disco l'indexer si ferma finché non confermi le differenze.</p>
+  <form method="post" action="indexers/tue" enctype="multipart/form-data" class="ixactions">
+    <label class="sr" for="ix-file">File della definizione</label><input id="ix-file" name="file" type="file" accept=".yml,.yaml" required>
+    <button type="submit" class="btn">Carica un file .yml</button> <span class="note">fino a 1 MiB</span>
+  </form>
+  {{if .Own}}<div class="ixtablewrap"><table class="ixtable ixown">
+    <thead><tr><th scope="col">Nome</th><th scope="col">Accesso</th><th scope="col">Azioni</th></tr></thead>
+    <tbody>
+    {{range .Own}}<tr class="{{if not .Usable}}ixno{{end}}">
+      <th scope="row">{{.Name}}<span class="ixdef"><code>{{.ID}}.yml</code></span></th>
+      <td class="ixaccess">{{.Access}}</td>
+      <td class="ixactions">{{if .UsedBy}}<span class="note">in uso da {{.UsedBy}}</span>{{else if .Usable}}<a class="btn small" href="indexers/aggiungi?def={{.ID}}&amp;origine=tue">Aggiungi…</a>{{end}}
+        <a class="btn small" href="indexers/tue/{{.ID}}/scarica">Scarica</a>
+        {{if not .UsedBy}}<a class="btn small danger-outline" href="indexers/tue/{{.ID}}/elimina">Elimina…</a>{{end}}</td>
+    </tr>
+    {{end}}</tbody>
+  </table></div>{{else}}<p class="note">Nessuna definizione tua.</p>{{end}}
+</section>
+
+<section class="ixfull" aria-labelledby="h-catalogo" id="catalogo" data-inplace="ix-filtra">
+  <h2 id="h-catalogo">Catalogo</h2>
+  {{if .NoCatalog}}
+  <p>Nessun catalogo: le definizioni sono quelle di Prowlarr, scaricate nella cartella dei dati. Il primo scaricamento parte con questo pulsante.</p>
+  {{end}}
+  {{if .NoCatalog}}<form method="post" action="indexers/catalogo" class="ixactions"><button type="submit" class="btn primary"{{if .Fetching}} disabled{{end}}>Scarica il catalogo</button></form>
+  {{else}}<form method="post" action="indexers/controlla" class="ixactions"><button type="submit" class="btn"{{if .Fetching}} disabled{{end}}>Controlla ora</button>{{with .Count}} <span class="note">{{.}}</span>{{end}}</form>
+  <p class="ixchecked{{if .CheckedFailed}} tone-bad{{end}}">Catalogo: {{.Checked}}. Si controlla da solo una volta al giorno: le definizioni nuove con lo stesso dominio e senza login si aggiornano da sole, le altre aspettano «Vedi differenze».</p>
+  {{with .Applied}}<ul class="ixlines">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}
+  {{if not .NoCatalog}}
+  <form method="get" action="indexers#catalogo" class="ixfilter" role="search" {{template "inplace" "catalogo"}}>
+    <label class="sr" for="ix-q">Cerca nel catalogo</label><input id="ix-q" name="q" type="search" value="{{.Filter.Q}}" placeholder="Nome">
+    <label for="ix-f-italiano"><input id="ix-f-italiano" type="checkbox" name="italiano" value="1"{{if .Filter.Italian}} checked{{end}}> italiano</label>
+    <label for="ix-f-pubblico"><input id="ix-f-pubblico" type="checkbox" name="pubblico" value="1"{{if .Filter.Public}} checked{{end}}> pubblico</label>
+    <label for="ix-f-privato"><input id="ix-f-privato" type="checkbox" name="privato" value="1"{{if .Filter.Private}} checked{{end}}> privato</label>
+    {{with .CatalogSort}}<input type="hidden" name="ordina" value="{{.}}"><input type="hidden" name="verso" value="{{if $.CatalogDesc}}giu{{else}}su{{end}}">{{end}}
+    <button type="submit" class="btn small" id="ix-filtra">Filtra</button>{{if .Filtered}} <a class="btn small" href="indexers{{with .CatalogSort}}?ordina={{.}}&amp;verso={{if $.CatalogDesc}}giu{{else}}su{{end}}{{end}}#catalogo">Tutti</a>{{end}}{{if .CatalogSort}} <span class="note">ordinato per {{(index .CatalogHeads .CatalogSort).Label}}</span>{{end}}
+  </form>
+  {{if .Catalog}}<div class="ixtablewrap"><table class="ixtable ixcatalog">
+    <thead><tr {{template "inplace" "catalogo"}}>{{with index .CatalogHeads "nome"}}<th scope="col" aria-sort="{{.AriaSort}}">{{template "sorthead" .}}</th>{{end}}<th scope="col" class="ixc-desc">Descrizione</th><th scope="col" class="ixc-cats">Categorie</th>{{with index .CatalogHeads "sito"}}<th scope="col" class="ixc-site" aria-sort="{{.AriaSort}}">{{template "sorthead" .}}</th>{{end}}{{range split "tipo lingua accesso"}}{{with index $.CatalogHeads .}}<th scope="col" aria-sort="{{.AriaSort}}">{{template "sorthead" .}}</th>{{end}}{{end}}<th scope="col"><span class="sr">Azione</span></th></tr></thead>
+    <tbody>
+    {{range .Catalog}}<tr class="{{if not .Usable}}ixno{{end}}">
+      <th scope="row">{{.Name}}<span class="ixdef"><code>{{.ID}}</code></span>{{with .Description}}<span class="ixdesc ixdesc-under" title="{{.}}">{{.}}</span>{{end}}</th>
+      <td class="ixc-desc">{{with .Description}}<span class="ixdesc" title="{{.}}">{{.}}</span>{{end}}</td>
+      <td class="ixc-cats">{{range .Categories}}<span class="tag ixcat">{{.}}</span>{{end}}</td>
+      <td class="ixc-site"{{with .Site}} title="{{.}}"{{end}}>{{.Site}}</td>
+      <td>{{.Type}}</td><td>{{.Language}}</td><td class="ixaccess"><span class="ixacc">{{.Access}}</span><span class="ixacc-short"{{with .AccessLong}} title="{{.}}"{{end}}>{{.AccessShort}}</span></td>
+      <td>{{if .Added}}<span class="note">aggiunto</span>{{else if .Usable}}<a class="btn small" href="indexers/aggiungi?def={{.ID}}">Aggiungi…</a>{{end}}</td>
+    </tr>
+    {{end}}</tbody>
+  </table></div>{{else}}<p class="note">Nessuna definizione con questi filtri.</p>{{end}}
+  {{end}}
+</section>
+{{end}}
+{{end}}

@@ -1,0 +1,266 @@
+# Nomi di release di prova per parser e scoring (testdata/release_names.tsv)
+# Formato: atteso<TAB>score<TAB>accettata<TAB>originale<TAB>nome release<TAB>nota<TAB>titoli italiani (nota e titoli facoltativi)
+# atteso: ita = audio italiano; non-ita = nessun audio italiano; edge = caso limite (esito deciso, vedi nota);
+#         sospeso = in attesa di conferma, il test la salta.
+# score: punteggio custom format con la semantica di Radarr/Sonarr (specifiche dello stesso tipo in OR,
+#        tipi diversi in AND): ITA = lingua Italian E regex -> +100; non-ITA = lingua non Italian E regex
+#        non corrispondente -> -10000; se una sola delle due condizioni è vera nessun formato si applica -> 0.
+# accettata: sì/no, esito del filtro MIN_SCORE con minimo 1 (default), applicato DOPO il calcolo del punteggio.
+# originale: original_language di TMDB del film/serie; "-" se la release ha tag di lingua (allora l'originale
+#        non conta: il test lo verifica provando sia "it" sia "en").
+# titoli italiani: il titolo it-IT e l'original_title di TMDB, separati da "|"; servono alla regola delle release senza tag di
+#        lingua (deviazione 1): vale solo se il nome è di un titolo italiano o ha MULTi/DUAL, e mai con lettere di altri alfabeti.
+# Lingua della release:
+#   - i tag si leggono solo dopo il titolo (dopo l'anno o SxxEyy); SUB/SUBITA/SUB-ITA/ITA.SUB/NUITA sono sottotitoli (eccezione: una lingua subito dopo un formato audio, «AC3 ITA SUBS», è l'audio della traccia e SUBS non dice la lingua);
+#   - con tag di lingua (audio o sottotitoli) vale il tag;
+#   - senza nessun tag (MULTi e DUAL non sono tag di lingua) vale la lingua originale di TMDB;
+#   - lingue (G2-L, messaggio 394 §3): nomi lunghi e sigle di tre lettere della tabella di Radarr/Sonarr sono sempre tag di lingua,
+#     con Lektor, PLDUB, Dublado (audio) e Napisy (sottotitoli polacchi); le sigle di due lettere (PL, NL, CZ, DE…) solo vicino a
+#     un segnale (formato audio, MULTi, DUAL, DUB, Lektor, SUB/Napisy, un altro tag di lingua); MULTi/DUAL con una lingua accanto
+#     non sono più «senza tag»;
+#   - regola speciale, diversa da Radarr: senza nessun tag e con originale italiano la release prende ITA (+100).
+# La regex del custom format si applica solo ai tag dopo il titolo (dall'anno o da SxxEyy in poi), diversamente da
+# Radarr; se la fine del titolo non si trova, al nome intero.
+# === Nomi SINTETICI (gruppi inventati "GRP") ===
+# --- Film con audio italiano ---
+ita	100	sì	-	Il.Nome.Della.Rosa.1986.iTA.1080p.BluRay.x264-GRP
+ita	100	sì	-	Il.Nome.Della.Rosa.1986.ITA.ENG.1080p.BluRay.x265-GRP
+ita	100	sì	-	Big.Fat.Liar.2002.iTA-ENG.1080p.WEB-DL.DDP5.1.H264-GRP
+ita	100	sì	-	Big.Fat.Liar.2002.MULTi-ITA.1080p.BluRay.x264-GRP
+ita	100	sì	-	The.Matrix.1999.ITALIAN.2160p.UHD.BluRay.x265-GRP
+ita	100	sì	-	Dune.Part.Two.2024.ITA.ENG.AC3.1080p.WEBRip.x264-GRP
+ita	100	sì	-	Alien.1979.Remastered.iTA.AC3.1080p.BDRip.x265-GRP
+ita	100	sì	-	Heat.1995.ITA-ENG.1080p.BluRay.x264-GRP
+ita	100	sì	-	The.Italian.Job.2003.ITA.1080p.BluRay.x264-GRP	titolo contiene "Italian" ma c'è anche il tag ITA
+
+# --- Serie con audio italiano ---
+ita	100	sì	-	Il.Nome.Della.Rosa.S01E01.ITA.1080p.WEB-DL.H264-GRP
+ita	100	sì	-	The.Bear.S02E05.iTA-ENG.1080p.WEBMux.x264-GRP
+ita	100	sì	-	Chernobyl.S01.COMPLETE.ITA.ENG.1080p.BluRay.x265-GRP
+ita	100	sì	-	Breaking.Bad.S05E14.ITA.720p.HDTV.x264-GRP
+ita	100	sì	-	Vita.da.Carlo.S01E01.ITA.1080p.WEB-DL.H264-GRP
+
+# --- Senza audio italiano ---
+non-ita	-10000	no	en	The.Matrix.1999.1080p.BluRay.x264-GRP
+non-ita	-10000	no	en	Dune.Part.Two.2024.2160p.WEB-DL.DDP5.1.Atmos.H265-GRP
+non-ita	-10000	no	en	The.Bear.S02E05.1080p.WEB.H264-GRP
+non-ita	-10000	no	en	Chernobyl.S01E03.1080p.BluRay.x265-GRP
+non-ita	-10000	no	-	Dune.Part.Two.2024.GERMAN.DL.1080p.BluRay.x264-GRP
+non-ita	-10000	no	-	Dune.Part.Two.2024.FRENCH.1080p.WEB.H264-GRP
+non-ita	-10000	no	-	Dune.Part.Two.2024.SPANISH.1080p.WEB-DL.H264-GRP
+non-ita	-10000	no	-	Big.Fat.Liar.2002.MULTi.VFF.1080p.BluRay.x264-GRP	multilingua francese
+non-ita	-10000	no	en	Little.Italy.2018.1080p.WEB-DL.H264-GRP	"Italy" non è "ITA"
+non-ita	-10000	no	-	Big.Fat.Liar.2002.SUBITA.1080p.BluRay.x264-GRP	solo sottotitoli italiani
+
+# --- Casi limite (decisi) ---
+edge	-10000	no	en	The.Italian.Job.2003.1080p.BluRay.x264-GRP	nessun tag, originale inglese -> inglese; "Italian" è nel titolo e la regex guarda solo i tag dopo il titolo -> non-ITA
+edge	0	no	-	Chernobyl.S01E03.SUB.ITA.1080p.BluRay.x265-GRP	atteso non-ita: sono solo sottotitoli, ma la regex \bITA\b li prenderebbe
+edge	0	no	-	Chernobyl.S01E03.SUB-ITA.1080p.BluRay.x265-GRP	come sopra con il trattino
+edge	-10000	no	en	Big.Fat.Liar.2002.MULTi.1080p.BluRay.x264-GRP	MULTi non è un tag di lingua: vale l'originale inglese
+ita	100	sì	it	La.Dolce.Vita.1960.1080p.BluRay.x264-GRP	nessun tag, originale italiano: regola speciale (ITA applicato)	La dolce vita
+edge	100	sì	-	Il.Nome.Della.Rosa.1986.iTALiAN.1080p.BluRay.x264-GRP	scrittura mista maiuscole/minuscole, atteso ita
+edge	0	no	-	Big.Fat.Liar.2002.ENG.ITA.SUB.1080p.BluRay.x264-GRP	audio inglese, sottotitoli italiani indicati dopo il tag ITA: ambiguo
+edge	100	sì	-	Dune.Part.Two.2024.iTA.ENG.2160p.WEB-DL.DV.HDR10Plus.H265-GRP	atteso ita, con tag HDR e Dolby Vision nel nome
+edge	100	sì	-	Chernobyl.S01E01-E05.ITA.1080p.WEB-DL.H264-GRP	pacchetto di più episodi, atteso ita
+
+# === Nomi REALI di file; la nota riporta il titolo ===
+ita	100	sì	-	Wake.Up.Dead.Man.A.Knives.Out.Mystery.2025.4K.HDR.DV.2160p.WEBDL Ita Eng x265-NAHOM.mkv	Wake Up Dead Man: A Knives Out Mystery
+ita	100	sì	-	Fino alla fine del mondo - Until the End of the World (1991) 1080p H.264 ITA AC3 ENG AC3 Sub NUITA ENG NUENG.mkv	Until the End of the World; titolo italiano e originale insieme; NUITA = sottotitoli per non udenti
+ita	100	sì	-	Spaceman.2024.ITA.ENG.1080p.NF.WEB-DL.DDP5.1.Atmos.x264-MeM.GP.mkv	Spaceman
+ita	100	sì	-	Princess.Mononoke.1997.BDRemux.1080p Ita Eng Jap x264-NAHOM.mkv	Princess Mononoke; Remux: punteggio ITA ma qualità esclusa
+non-ita	-10000	no	en	Primer (2004) [WEBRip] [1080p] [YQS.AM].mp4	primer
+ita	100	sì	-	Manhunter - Frammenti di un omicidio (1986) 1080p H265 BluRay Rip ita eng AC3 2.0 sub ita NUita Licdom.mkv	Manhunter
+ita	100	sì	-	Identity.2003.1080p.BluRay.ENG.LATINO.ITA.DTS.5.1.H264-BEN.THE.MEN.mkv	Identity
+ita	100	sì	-	The Blues Brothers Extended (1980) AC3 2.0 ITA 5.1 ENG 1080p H265 sub ita.eng Sp33dy94 MONCrew.mkv	The Blues Brothers; sub ita.eng = sottotitoli
+ita	100	sì	-	East.of.Eden.2026.S01E01.Brothers.1080p.ITA-ENG.MULTI.WEBRip.x265.AAC-V3SP4EV3R.mkv	East Of Eden S1E1 - East of Eden (2026)
+ita	100	sì	-	Carrie.S01E01.FIRST.PERIOD.1080p.AMZN.WEB-DL.DDP5.1.ENG.Atmos.ITA.H265-TBK.mkv	Carrie 1x01; ITA dopo i tag audio
+ita	100	sì	-	Sex and the City s01e1 [XviD ITA] [TNT Village].avi	Sex and the City 1x01
+ita	100	sì	it	The.Leopard.S01E01.Episode.1.1080p.NF.WEB-DL.DUAL.DDP5.1.H.264-FLUX.mkv	The Leopard 1x01 (Il Gattopardo, TMDB tv 225399, originale italiano); DUAL non è un tag di lingua: nessun tag -> lingua originale -> regola speciale (serie)	Il Gattopardo
+ita	100	sì	-	Il Nome della Rosa (The Name of The Rose) (Annaud, 1986) (French Remaster) (Ita Audio Fixed) (BDRip - 1080p x264 - ITA AC3 2.0 ENG 5.1 AAC VL from DTSMA - SubITA SubLAT SubENG).mkv	Il nome della rosa (1986), 15.4 GB; atteso Bluray-1080p; titolo originale tra parentesi e regista accanto all'anno non sono tag; French Remaster è un'edizione, non audio; SubITA solo sottotitoli
+
+# --- Il nome della rosa (1986), nomi come li scrivono gli indexer: valori attesi nella nota ---
+ita	100	sì	-	Il Nome della Rosa The Name of The Rose Annaud 1986 French Remaster Ita Audio Fixed BDRip 1080p x264 ITA AC3 2.0 ENG 5 1 AAC VL from DTSMA SubITA SubLAT SubENG-mkv	Alfa, 15.4 GB: Bluray-1080p, anno 1986, audio it+en (French Remaster è un'edizione), SubITA solo sottotitoli; titolo accettato perché il nome cercato è contenuto nel nome
+ita	100	sì	-	Der Name Der Rose 1986 1080p ENG ITA MultiSub x265 BluRay Il Nome Della Rosa The Name Of The-Rose	Bluray-1080p, anno 1986, audio en+it; titolo tedesco in testa, "Il Nome Della Rosa" contenuto nel nome
+ita	100	sì	-	Il Nome della Rosa (Annaud,1986) (French Remaster) - (BDRip 1080p - Ita 2.0 Eng Aac 2.0 from DTSHD - SubIta SubEng).mkv	MagnetoDue, categoria 8000 (altro, non esclusa): Bluray-1080p, anno 1986, audio it+en, SubIta solo sottotitoli
+ita	100	sì	-	The Name of the Rose [BDRip-1080p-Mkv-Ita/Eng/Esp-Ac3-MultiSub][	TKB, 8 GB, senza anno: Bluray-1080p, audio it+en+es; accettata con ALLOW_NO_YEAR=exact (titolo esatto, nessun segno di episodio, oltre 600 MB)
+
+# --- Fleabag (TMDB 67070), ricerca della stagione 1: pacchetti di PIÙ stagioni (scartati dalla ricerca, vedi internal/search) ---
+ita	100	sì	-	Fleabag.S01 02.ITA.MULTI.1080p.BluRay.x264-MeM	S01 e S02 (25.3 GB): audio italiano, punteggio normale; la ricerca lo scarta come pacchetto di più stagioni
+ita	100	sì	-	Westworld Dove Tutto E Concesso S01 04 2016 2022 ITA ENG FULL SERIES Pir8	stagioni 1-4 senza trattino, col segno di serie completa (messaggio 606, 3)
+ita	100	sì	-	Westworld S01 04 (2016 2022) 1080p H265 AC3 5.1 ITA.ENG sub ita.eng MONCrew	stagioni 1-4 senza trattino, coi due anni (messaggio 606, 3)
+ita	100	sì	-	Serie.Finta.S01.04.SERIE.COMPLETA.ITA.1080p.WEB-DL.x264-GRP	stagioni 1-4, segno italiano
+ita	100	sì	-	Serie Finta S01 04 ITA 1080p WEB-DL x264-GRP	nessun segno: resta la sola stagione 1
+non-ita	-10000	no	en	Fleabag.S01 S02.COMPLETE.SERIES.1080p.Bluray.x265-HiQVE	più stagioni, nessun tag di lingua: vale l'originale inglese
+non-ita	-10000	no	en	Fleabag (2016) Season 1 2 S01 S02 (1080p BluRay x265 HEVC 10bit AAC 2.0 RZeroX) [QxR]	più stagioni
+non-ita	-10000	no	en	Fleabag(2016-19)S01-S02.1080p.AMZN.WEB-DL.HEVC-DD+5.1-KIN	più stagioni
+non-ita	-10000	no	en	Fleabag (2016) S01-2 S01-S02 (1080p BluRay x265 HEVC 10bit	più stagioni
+non-ita	-10000	no	en	Fleabag.S01-S02(2016-19)1080p.AMZN.WEB-DL.HEVC-DD+5.1-KIN	più stagioni
+
+# --- Sex and the City: intervalli di episodi, una volta letti E01 soltanto ---
+ita	100	sì	-	Sex.and.the.City.S04E1-4.ITA.1080p	stagione 4, episodi 1-4, 1080p, nessun gruppo: «-4.ITA.1080p» non è un gruppo
+non-ita	-10000	no	en	Sex and the city s4e1-4	solo titolo e intervallo: stagione 4, episodi 1-4, nessun tag, vale l'originale inglese
+ita	100	sì	-	Sex And The City S05E01-04 [SATrip   DivX   Ita Mp3] TNT Village	stagione 5, episodi 1-4 (fine dell'intervallo «04»); la ricerca la scarta per la sorgente (SATRip, HDTV non ammessa), non per la lingua
+ita	100	sì	-	Sex.and.the.City.S04E01-04.ITA	stagione 4, episodi 1-4 senza gruppo
+ita	100	sì	-	Sex.and.the.City.S04E01-E04.ITA	stagione 4, episodi 1-4 senza gruppo: «E04.ITA» non è un gruppo
+# === Lingua originale da TMDB (nomi SINTETICI) ===
+ita	100	sì	it	Il.Buono.Il.Brutto.Il.Cattivo.1966.1080p.BluRay.x264-GRP	nessun tag, originale italiano: regola speciale	Il buono, il brutto, il cattivo
+non-ita	-10000	no	it	Il.Buono.Il.Brutto.Il.Cattivo.1966.ENG.1080p.BluRay.x264-GRP	tag ENG esplicito: vale il tag, non l'originale	Il buono, il brutto, il cattivo
+ita	100	sì	it	Gomorra.S01E01.1080p.WEB-DL.H264-GRP	serie italiana senza tag: regola speciale	Gomorra
+ita	100	sì	it	Gomorra.S02.MULTi.1080p.BluRay.x264-GRP	MULTi non è un tag di lingua: vale l'originale italiano	Gomorra
+non-ita	-10000	no	es	La.Casa.di.Carta.S01E01.1080p.WEB-DL.H264-GRP	titolo it-IT localizzato ma originale spagnolo: conta original_language, non il titolo
+edge	0	no	it	Gomorra.S01E01.SUB.ITA.1080p.WEB-DL.H264-GRP	solo sottotitoli: SUB.ITA è un tag di lingua, quindi niente lingua originale né regola speciale; la regex vede ITA -> 0, scartata	Gomorra
+ita	100	sì	-	Il Silenzio Dei Prosciutti 1994 1080p BDMux x264 ITA ENG	film di Greggio: il tag ITA nel nome conta con qualunque originale; va prima della release senza tag (D52)
+non-ita	0	no	it	The Silence of the Hams 1994 1080p BluRay x265 RALBG	originale it da TMDB, nessun tag, ma titolo inglese e niente MULTi/DUAL: la regola speciale non vale (messaggio 392), come Radarr: lingua italiana senza la regex -> 0, scartata	Il silenzio dei prosciutti
+ita	100	sì	-	Agatha All Along Season 01 ITA ENG 1080p WEB-DL x265-GRP	pacchetto della stagione 1 scritto «Season 01» (D47): il parser lo legge come stagione 1 intera
+ita	100	sì	-	Agatha All Along Stagione 1 ITA 1080p WEB-DL x264-GRP	pacchetto della stagione 1 scritto «Stagione 1» (D47)
+
+# --- Mare fuori, nomi veri (messaggio 311 §2.4) ---
+ita	100	sì	-	Mare.Fuori.S06E01-06.1080p.WEB-DL.ITA.AAC2.0.H.264.G66	nome vero: il trattino di WEB-DL era preso per quello di un gruppo e la coda, ITA compreso, andava persa
+ita	100	sì	-	Mare.Fuori.S06E07-12.1080p.WEB-DL.ITA.AAC2.0.H.264.G66	come la riga sopra
+ita	100	sì	-	Mare.Fuori.S01E01-12.DLMux.1080p.E AC3 AC3.ITA.SUBS	nome vero: la lingua dopo un formato audio (AC3 ITA) è quella della traccia, SUBS non dice una lingua
+ita	100	sì	-	Mare.Fuori.S02E01-12.DLMux.1080p.E AC3 AC3.ITA.SUBS	come la riga sopra
+ita	100	sì	-	DuckTales - Avventure di paperi S01-04e001-100 [H264 - Ita Aac] completa	più stagioni con numerazione assoluta (messaggio 389)
+# --- Lingue della tabella di Radarr/Sonarr (G2-L, messaggio 394 §3): nome lungo e sigla di tre lettere sempre, sigla di due lettere solo vicino a un segnale ---
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Polish.1080p.WEB-DL.x264-GRP	polacco, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.POL.1080p.WEB-DL.x264-GRP	polacco, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.PL.x264-GRP	polacco, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Czech.1080p.WEB-DL.x264-GRP	ceco, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.CZE.1080p.WEB-DL.x264-GRP	ceco, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.CZ.x264-GRP	ceco, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Slovak.1080p.WEB-DL.x264-GRP	slovacco, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.SLK.1080p.WEB-DL.x264-GRP	slovacco, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.SK.x264-GRP	slovacco, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Hungarian.1080p.WEB-DL.x264-GRP	ungherese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.HUN.1080p.WEB-DL.x264-GRP	ungherese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.HU.x264-GRP	ungherese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Turkish.1080p.WEB-DL.x264-GRP	turco, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.TUR.1080p.WEB-DL.x264-GRP	turco, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.TR.x264-GRP	turco, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Portuguese.1080p.WEB-DL.x264-GRP	portoghese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.POR.1080p.WEB-DL.x264-GRP	portoghese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.PT.x264-GRP	portoghese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Dutch.1080p.WEB-DL.x264-GRP	olandese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.DUT.1080p.WEB-DL.x264-GRP	olandese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.NL.x264-GRP	olandese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Swedish.1080p.WEB-DL.x264-GRP	svedese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.SWE.1080p.WEB-DL.x264-GRP	svedese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.SV.x264-GRP	svedese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Danish.1080p.WEB-DL.x264-GRP	danese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.DAN.1080p.WEB-DL.x264-GRP	danese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.DK.x264-GRP	danese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Norwegian.1080p.WEB-DL.x264-GRP	norvegese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.NOR.1080p.WEB-DL.x264-GRP	norvegese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Finnish.1080p.WEB-DL.x264-GRP	finlandese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.FIN.1080p.WEB-DL.x264-GRP	finlandese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.FI.x264-GRP	finlandese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Greek.1080p.WEB-DL.x264-GRP	greco, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.GRE.1080p.WEB-DL.x264-GRP	greco, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.GR.x264-GRP	greco, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Hebrew.1080p.WEB-DL.x264-GRP	ebraico, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.HEB.1080p.WEB-DL.x264-GRP	ebraico, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.HE.x264-GRP	ebraico, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Arabic.1080p.WEB-DL.x264-GRP	arabo, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.ARA.1080p.WEB-DL.x264-GRP	arabo, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.AR.x264-GRP	arabo, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Hindi.1080p.WEB-DL.x264-GRP	hindi, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.HIN.1080p.WEB-DL.x264-GRP	hindi, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Ukrainian.1080p.WEB-DL.x264-GRP	ucraino, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.UKR.1080p.WEB-DL.x264-GRP	ucraino, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.UA.x264-GRP	ucraino, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Bulgarian.1080p.WEB-DL.x264-GRP	bulgaro, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.BUL.1080p.WEB-DL.x264-GRP	bulgaro, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.BG.x264-GRP	bulgaro, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Romanian.1080p.WEB-DL.x264-GRP	rumeno, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.RUM.1080p.WEB-DL.x264-GRP	rumeno, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.RO.x264-GRP	rumeno, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Croatian.1080p.WEB-DL.x264-GRP	croato, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.HRV.1080p.WEB-DL.x264-GRP	croato, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.HR.x264-GRP	croato, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Serbian.1080p.WEB-DL.x264-GRP	serbo, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.SRP.1080p.WEB-DL.x264-GRP	serbo, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.SR.x264-GRP	serbo, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Slovenian.1080p.WEB-DL.x264-GRP	sloveno, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.SLV.1080p.WEB-DL.x264-GRP	sloveno, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Bosnian.1080p.WEB-DL.x264-GRP	bosniaco, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Macedonian.1080p.WEB-DL.x264-GRP	macedone, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Albanian.1080p.WEB-DL.x264-GRP	albanese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.SQI.1080p.WEB-DL.x264-GRP	albanese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Thai.1080p.WEB-DL.x264-GRP	thailandese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.THA.1080p.WEB-DL.x264-GRP	thailandese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.TH.x264-GRP	thailandese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Vietnamese.1080p.WEB-DL.x264-GRP	vietnamita, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.VIE.1080p.WEB-DL.x264-GRP	vietnamita, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Persian.1080p.WEB-DL.x264-GRP	persiano, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.FAS.1080p.WEB-DL.x264-GRP	persiano, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Lithuanian.1080p.WEB-DL.x264-GRP	lituano, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.LT.x264-GRP	lituano, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Latvian.1080p.WEB-DL.x264-GRP	lettone, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.LAV.1080p.WEB-DL.x264-GRP	lettone, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.LV.x264-GRP	lettone, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Estonian.1080p.WEB-DL.x264-GRP	estone, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Icelandic.1080p.WEB-DL.x264-GRP	islandese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.ISL.1080p.WEB-DL.x264-GRP	islandese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Indonesian.1080p.WEB-DL.x264-GRP	indonesiano, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Malay.1080p.WEB-DL.x264-GRP	malese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Catalan.1080p.WEB-DL.x264-GRP	catalano, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Bengali.1080p.WEB-DL.x264-GRP	bengalese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Tamil.1080p.WEB-DL.x264-GRP	tamil, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Telugu.1080p.WEB-DL.x264-GRP	telugu, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Kannada.1080p.WEB-DL.x264-GRP	kannada, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Malayalam.1080p.WEB-DL.x264-GRP	malayalam, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Marathi.1080p.WEB-DL.x264-GRP	marathi, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Urdu.1080p.WEB-DL.x264-GRP	urdu, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.URD.1080p.WEB-DL.x264-GRP	urdu, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Tagalog.1080p.WEB-DL.x264-GRP	tagalog, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Afrikaans.1080p.WEB-DL.x264-GRP	afrikaans, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Georgian.1080p.WEB-DL.x264-GRP	georgiano, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Mongolian.1080p.WEB-DL.x264-GRP	mongolo, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Azerbaijani.1080p.WEB-DL.x264-GRP	azero, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.AZE.1080p.WEB-DL.x264-GRP	azero, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Uzbek.1080p.WEB-DL.x264-GRP	uzbeko, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.UZB.1080p.WEB-DL.x264-GRP	uzbeko, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.EN.x264-GRP	inglese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.FR.x264-GRP	francese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.DE.x264-GRP	tedesco, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.ES.x264-GRP	spagnolo, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.RU.x264-GRP	russo, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.JP.x264-GRP	giapponese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.KR.x264-GRP	coreano, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.Mandarin.1080p.WEB-DL.x264-GRP	cinese, nome lungo
+non-ita	-10000	no	-	Big.Fat.Liar.2002.ZHO.1080p.WEB-DL.x264-GRP	cinese, sigla di tre lettere
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AC3.CN.x264-GRP	cinese, sigla di due lettere dopo un formato audio
+non-ita	-10000	no	-	Big.Fat.Liar.2002.MULTi.PL.EN.1080p.WEB-DL.x264-GRP	MULTi con le lingue accanto: lingue elencate, non «senza tag» (la sigla dopo un'altra sigla letta vale)
+non-ita	-10000	no	-	Big.Fat.Liar.2002.DUAL.NL.1080p.WEB-DL.x264-GRP	DUAL con una sigla accanto: olandese
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.DUB.CZ.x264-GRP	sigla dopo DUB: ceco
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AAC2.0.HU.x264-GRP	sigla dopo un formato audio con i canali (AAC2.0): ungherese
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.Lektor.x264-GRP	Lektor da solo: voce fuori campo polacca
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.Dubbing.PL.x264-GRP	Dubbing PL: doppiaggio polacco
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.PLDUB.x264-GRP	PLDUB: doppiaggio polacco
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.Dublado.x264-GRP	Dublado: doppiaggio brasiliano
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.Napisy.x264-GRP	Napisy: sottotitoli polacchi, solo sottotitoli
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.Napisy.PL.x264-GRP	Napisy PL: sottotitoli polacchi
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.SUB.PL.x264-GRP	sigla dopo SUB: sottotitoli polacchi
+ita	100	sì	-	Big.Fat.Liar.2002.MULTi.ITA.PL.1080p.WEB-DL.x264-GRP	MULTi con italiano e polacco: c'è l'italiano
+ita	100	sì	-	Big.Fat.Liar.2002.iTA.Lektor.PL.1080p.WEB-DL.x264-GRP	italiano e voce fuori campo polacca
+ita	100	sì	it	Il.Nome.Della.Rosa.1986.PL.1080p.BluRay.x264-GRP	sigla di due lettere senza segnale: non letta, la release resta senza tag e il titolo è italiano (deviazione 1)	Il nome della rosa
+ita	100	sì	it	Il.Nome.Della.Rosa.1986.1080p.BluRay.DE.x264-GRP	DE senza segnale: non letto, come la riga sopra	Il nome della rosa
+non-ita	-10000	no	-	Milczenie Baranów   The Silence of the Hams (1994) MULTi.2160p x265.AC3 Lektor PL.mkv	nome vero: MULTi con Lektor PL = polacco, non più «senza tag»
+ita	100	sì	-	Big.Fat.Liar.2002.MULTi.IT.EN.1080p.WEB-DL.x264-GRP	IT letta come lingua (vicino a MULTi) vale anche come la regex del formato ITA, con qualunque originale (deviazione 14, messaggio 403)
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.AAC2.0.EN.SUB.IT.x264-GRP	SUB IT: sottotitoli italiani, non danno l'ITA (deviazione 14)
+non-ita	-10000	no	-	Big.Fat.Liar.2002.1080p.WEB-DL.SUB.IT.x264-GRP	solo SUB IT: sottotitoli, non audio; non c'è l'ITA
+non-ita	-10000	no	en	It.2017.1080p.BluRay.x264-GRP	titolo «It»: la sigla si legge solo dopo il titolo, il nome resta senza tag (originale inglese)
+ita	100	sì	-	It.2017.MULTi.IT.EN.1080p.BluRay.x264-GRP	titolo «It» con MULTi IT EN dopo l'anno: l'IT dopo il titolo vale come ITA
+# --- HE-AAC (messaggio 405 §1): una sigla attaccata con «-» a un formato audio è il nome del formato, non una lingua ---
+non-ita	-10000	no	en	[Ex-torrenti.example]Sex.and.the.City.S01.MULTi.1080p.WEB-DL.HE-AAC2.0.H264-Ralf	nome vero: HE-AAC è un formato audio, non ebraico; senza tag vale l'originale inglese
+non-ita	-10000	no	en	[Ex-torrenti.example]Sex.and.the.City.S03.MULTi.1080p.WEB-DL.HE-AAC2.0.H264-Ralf	come sopra
+non-ita	-10000	no	en	[Ex-torrenti.example]Sex.and.the.City.S04.MULTi.1080p.WEB-DL.HE-AAC2.0.H264-Ralf	come sopra
+non-ita	-10000	no	en	[Ex-torrenti.example]Sex.and.the.City.S05.MULTi.1080p.WEB-DL.HE-AAC2.0.H264-Ralf	come sopra
+non-ita	-10000	no	en	[Ex-torrenti.example]Sex.and.the.City.S06.MULTi.1080p.WEB-DL.HE-AAC2.0.H264-Ralf	come sopra
+ita	100	sì	it	Il.Nome.Della.Rosa.1986.MULTi.1080p.WEB-DL.HE-AAC2.0.H264-GRP	MULTi con HE-AAC2.0 di un film italiano: senza tag, titolo italiano (deviazione 1)	Il nome della rosa
+# Messaggio 466: nomi veri di tre titoli, l'ordine nei test di rank_test.go (TestRankCodecBeforeSource…, TestAnimationLimitMononoke).
+ita	100	sì	-	Wake Up Dead Man A Knives Out Mystery 2025 4K HDR DV 2160p WEBDL Ita Eng x265 NAHOM	WEBDL-2160p HEVC, scelta automatica (decidono i seeder)
+ita	100	sì	-	Wake Up Dead Man A Knives Out Mystery 2025 2160p H265 HDR10 DV iTA EnG DDP Atmos Sub iTA EnG-MONCrew	sorgente non scritta: si ordina come un WEB-DL 2160p
+ita	100	sì	-	The Blues Brothers Extended (1980) AC3 2.0 ITA 5.1 ENG 1080p H265 sub ita.eng Sp33dy94 MONCrew	HEVC senza sorgente: prima del Bluray x264 (codec prima della sorgente)
+ita	100	sì	-	The Blues Brothers (BDrip 1080p ENG-ITA DTS) Multisub x264 blura	Bluray-1080p H.264, ora dopo l'HEVC
+ita	100	sì	-	Princess.Mononoke.1997.1080p.BluRay.ENG.LATINO.HINDI.ITA.JAP.DDP5.1.H264-BTM	Bluray-1080p H.264 16,9 GiB: sopra il tetto dell'animazione
+ita	100	sì	-	Principessa Mononoke (1997) WEBRip 1080p HEVC AC3 ITA ENG SUB ITA ENG - Lullozzo	WEBRip-1080p HEVC 2,8 GiB: sotto il tetto dell'animazione

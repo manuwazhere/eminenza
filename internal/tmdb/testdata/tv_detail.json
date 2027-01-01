@@ -1,0 +1,69 @@
+{
+  "id": 1,
+  "name": "Il nome della rosa",
+  "original_name": "Il nome della rosa",
+  "original_language": "it",
+  "overview": "Miniserie tratta dal romanzo di Umberto Eco.",
+  "poster_path": "/serie.jpg",
+  "backdrop_path": "/serie-bg.jpg",
+  "first_air_date": "2019-03-04",
+  "episode_run_time": [
+    55
+  ],
+  "number_of_seasons": 1,
+  "number_of_episodes": 8,
+  "status": "Ended",
+  "genres": [
+    {
+      "id": 18,
+      "name": "Dramma"
+    }
+  ],
+  "popularity": 45.2,
+  "vote_average": 7.1,
+  "external_ids": {
+    "imdb_id": "tt5421602",
+    "tvdb_id": 354001
+  },
+  "alternative_titles": {
+    "results": [
+      {
+        "iso_3166_1": "US",
+        "title": "The Name of the Rose",
+        "type": ""
+      }
+    ]
+  },
+  "translations": {
+    "translations": [
+      {
+        "iso_3166_1": "IT",
+        "iso_639_1": "it",
+        "data": {
+          "name": "Il nome della rosa"
+        }
+      },
+      {
+        "iso_3166_1": "GB",
+        "iso_639_1": "en",
+        "data": {
+          "name": "The Name of the Rose"
+        }
+      }
+    ]
+  },
+  "seasons": [
+    {
+      "season_number": 0,
+      "name": "Speciali",
+      "episode_count": 2,
+      "air_date": null
+    },
+    {
+      "season_number": 1,
+      "name": "Stagione 1",
+      "episode_count": 8,
+      "air_date": "2019-03-04"
+    }
+  ]
+}

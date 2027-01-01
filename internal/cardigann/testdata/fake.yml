@@ -1,0 +1,99 @@
+# A made-up tracker for the tests: no real site has these pages.
+id: finto
+name: Tracker finto
+description: Definizione inventata per i test del motore
+language: it-IT
+type: public
+encoding: UTF-8
+requestDelay: 0
+links:
+  - https://finto.example/
+legacylinks:
+  - https://vecchio-finto.example/
+caps:
+  categorymappings:
+    - {id: 10, cat: Movies/HD, desc: "Film HD"}
+    - {id: 11, cat: Movies/SD, desc: "Film"}
+    - {id: 20, cat: TV/HD, desc: "Serie"}
+  modes:
+    search: [q]
+    movie-search: [q]
+    tv-search: [q, season, ep]
+settings:
+  - name: sort
+    type: select
+    label: Ordine
+    default: seeders
+    options: {seeders: Semi, date: Data}
+  - name: solo_verificati
+    type: checkbox
+    label: Solo verificati
+    default: false
+  - name: info_flaresolverr
+    type: info_flaresolverr
+    label: FlareSolverr
+search:
+  paths:
+    - path: "{{ if .Keywords }}cerca/{{ .Keywords }}/{{ .Config.sort }}/{{ else }}ultimi/{{ end }}"
+      categories: [10, 11]
+      inputs:
+        cat: "{{ join .Categories \",\" }}"
+        verificati: "{{ if .Config.solo_verificati }}1{{ else }}0{{ end }}"
+    - path: "serie/{{ .Keywords }}"
+      categories: [20]
+  keywordsfilters:
+    - name: re_replace
+      args: ["[^a-zA-Z0-9]+", "-"]
+    - name: tolower
+  error:
+    - selector: div.errore
+  rows:
+    selector: table.risultati > tbody > tr:has(td.nome)
+  fields:
+    category:
+      selector: td.cat a
+      attribute: href
+      filters:
+        - name: regexp
+          args: "/cat/(\\d+)/"
+    title_raw:
+      selector: td.nome a:not(.icona)
+    title:
+      text: "{{ .Result.title_raw }}"
+      filters:
+        - name: re_replace
+          args: ["\\s*\\[(\\w+)\\]$", " ($1)"]
+    details:
+      selector: td.nome a:not(.icona)
+      attribute: href
+    download:
+      selector: td.nome a:not(.icona)
+      attribute: href
+    size:
+      selector: td.dim
+      remove: span
+    seeders:
+      selector: td.semi
+    leechers:
+      selector: td.sanguisughe
+      optional: true
+    grabs:
+      selector: td.presi
+      default: 0
+    date:
+      selector: td.data:contains("ago")
+      optional: true
+      filters:
+        - name: timeago
+    _verified:
+      selector: td.nome img.verificato
+      attribute: alt
+      optional: true
+    description:
+      text: "{{ if .Result._verified }}verificato{{ else }}{{ end }}"
+download:
+  selectors:
+    - selector: a.magnete[href^="magnet:"]
+      attribute: href
+    - selector: a.file
+      attribute: href

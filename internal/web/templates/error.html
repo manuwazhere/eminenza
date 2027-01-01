@@ -1,0 +1,9 @@
+{{define "content"}}
+<section class="errorpage">
+  <h1>{{if eq .Status 404}}Non trovato{{else}}Qualcosa non va{{end}}</h1>
+  <p class="notice error">{{.Message}}</p>
+  <p>{{if .Back}}<a class="btn" href="{{.Back}}">Torna al titolo</a> {{end}}<a class="btn" href="./">Torna alla home</a></p>
+</section>
+{{end}}
+
+{{define "notice"}}<p class="notice error">{{.}}</p>{{end}}

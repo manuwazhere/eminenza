@@ -1,0 +1,6 @@
+[
+  {"id": 1, "name": "Tracker A", "enable": true, "protocol": "torrent"},
+  {"id": 2, "name": "Tracker B", "enable": true, "protocol": "torrent"},
+  {"id": 3, "name": "Disabled", "enable": false, "protocol": "torrent"},
+  {"id": 4, "name": "Usenet", "enable": true, "protocol": "usenet"}
+]

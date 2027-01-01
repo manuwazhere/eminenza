@@ -1,0 +1,35 @@
+{{define "content"}}
+{{/* The kind (Film | Serie) is outside #esplora-app: a choice swaps what is inside, not the control, so that its mark can slide. The grid below
+     makes the three rows: the title, the kind and the order; the genres; the titles. */}}
+<div class="esplora">
+  <h1 class="samenav">Esplora</h1>
+  <div class="seg" role="group" aria-label="Che cosa cerchi" data-seg data-kind="{{.Kind}}">
+    <span class="segthumb" aria-hidden="true"></span>
+    {{range .Kinds}}<a class="segbtn" href="{{.Href}}" hx-get="{{.Get}}" hx-include="[name=ordine],[name=filtro]" hx-target="#esplora-app" hx-select="#esplora-app" hx-swap="outerHTML" hx-push-url="true"{{if .Current}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}
+  </div>
+  <div id="esplora-app" data-kind="{{.Kind}}">
+    <form class="orderbar" method="get" action="esplora/" hx-get="esplora/" hx-trigger="change" hx-target="#esplora-app" hx-select="#esplora-app" hx-swap="outerHTML" hx-push-url="true">
+      <input type="hidden" name="tipo" value="{{.Kind}}">
+      {{if .Genre}}<input type="hidden" name="genere" value="{{.Genre}}">{{end}}
+      <select name="ordine" aria-label="Ordine"><button type="button" data-labels="{{range .Orders}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{range .Orders}}<option value="{{.Key}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+      <select name="filtro" aria-label="Filtro"><button type="button" data-labels="{{range .Filters}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{range .Filters}}<option value="{{.Key}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+      <noscript><button class="btn" type="submit">Applica</button></noscript>
+    </form>
+    <div class="rowwrap genrewrap"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="genre-row" aria-label="Scorri i generi indietro" hidden>‹</button>
+      <nav aria-label="Generi">
+        <ul class="genrechips" id="genre-row">{{range .Genres}}<li><a class="chip" href="{{.Href}}" hx-get="{{.Href}}" hx-target="#esplora-app" hx-select="#esplora-app" hx-swap="outerHTML" hx-push-url="true"{{if .Current}} aria-current="true"{{end}}>{{.Label}}</a></li>{{end}}</ul>
+      </nav>
+    <button type="button" class="rowarrow next" data-scroll="1" aria-controls="genre-row" aria-label="Scorri i generi avanti" hidden>›</button></div>
+    <div id="risultati" data-fill="{{.FillBase}}" data-asked="{{.Asked}}" data-loaded="{{.Loaded}}" data-more="{{if .More}}1{{end}}">
+    {{if .Note}}<p class="note">{{.Note}}</p>{{end}}
+    {{if .Failed}}<p class="notice error">Non riesco a leggere questa lista: {{.Failed}}</p>
+    {{else if not .Cards}}<p class="empty">Niente da mostrare.</p>
+    {{else}}
+    <div class="grid">{{range .Cards}}{{template "card" .}}{{end}}</div>
+    <p class="note">{{.Loaded}} titoli caricati.{{if .Ended}} Non ce ne sono altri.{{end}}{{if .Limited}} Hai raggiunto il limite di titoli per questa pagina.{{end}}</p>
+    {{if .More}}<p><a class="btn" href="{{.More}}" hx-get="{{.More}}" hx-target="#esplora-app" hx-select="#esplora-app" hx-swap="outerHTML" hx-push-url="true">Carica altri</a></p>{{end}}
+    {{end}}
+    </div>
+  </div>
+</div>
+{{end}}

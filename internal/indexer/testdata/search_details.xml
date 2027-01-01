@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <title>Details</title>
+    <item>
+      <title>Film.Uno.2001.iTA.1080p.WEB-DL-GRP</title>
+      <comments>https://tracker.example/details/1</comments><guid>https://tracker.example/guid/1</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=1" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+    </item>
+    <item>
+      <title>Film.Due.2002.iTA.1080p.WEB-DL-GRP</title>
+      <guid>https://alfa.example/torrent/2/Film-Due/</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=2" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+    </item>
+    <item>
+      <title>Film.Tre.2003.iTA.1080p.WEB-DL-GRP</title>
+      <comments>javascript:alert(1)</comments><guid>magnet:?xt=urn:btih:3333333333333333333333333333333333333333</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=3" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+    </item>
+    <item>
+      <title>Film.Quattro.2004.iTA.1080p.WEB-DL-GRP</title>
+      <guid>abc-4</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=4" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+    </item>
+    <item>
+      <title>Film.Cinque.2005.iTA.1080p.WEB-DL-GRP</title>
+      <comments>ftp://tracker.example/5</comments><guid>http://lime.example/5.html</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=5" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+    </item>
+    <item>
+      <title>Film.Sei.2006.iTA.1080p.WEB-DL-GRP</title>
+      <comments>https://prowlarr.test/details/6?apikey=SEGRETA</comments><guid>data:text/html,x</guid>
+      <enclosure url="http://prowlarr.test/1/download?link=6" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="seeders" value="5" />
+    </item>
+  </channel>
+</rss>

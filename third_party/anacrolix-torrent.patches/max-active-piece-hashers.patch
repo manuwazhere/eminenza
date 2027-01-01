@@ -1,0 +1,97 @@
+From cfa97736a114d1a70dd370fbb9e5b3267a4a5e30 Mon Sep 17 00:00:00 2001
+From: spike <spike@localhost>
+Date: Fri, 11 Dec 2026 13:32:17 +0100
+Subject: [PATCH] let ClientConfig set the Client-wide cap of the piece hashers
+ (MaxActivePieceHashers; 0: the environment variable, else the number of CPUs)
+
+---
+ client.go                        |  3 +++
+ config.go                        |  5 ++++
+ max-active-piece-hashers_test.go | 45 ++++++++++++++++++++++++++++++++
+ 3 files changed, 53 insertions(+)
+ create mode 100644 max-active-piece-hashers_test.go
+
+diff --git a/client.go b/client.go
+index 2b8d0aa..7bd5434 100644
+--- a/client.go
++++ b/client.go
+@@ -2170,6 +2170,9 @@ func (cl *Client) checkConfig() error {
+ var maxActivePieceHashers = initIntFromEnv("TORRENT_MAX_ACTIVE_PIECE_HASHERS", runtime.NumCPU(), 0)
+ 
+ func (cl *Client) maxActivePieceHashers() int {
++	if n := cl.config.MaxActivePieceHashers; n > 0 {
++		return n
++	}
+ 	return maxActivePieceHashers
+ }
+ 
+diff --git a/config.go b/config.go
+index e1cb690..e77b418 100644
+--- a/config.go
++++ b/config.go
+@@ -301,6 +301,11 @@ type ClientConfig struct {
+ 
+ 	PieceHashersPerTorrent int // default: 2
+ 
++	// The most pieces hashed at once by the whole Client. 0: the default, the
++	// TORRENT_MAX_ACTIVE_PIECE_HASHERS environment variable if set, else
++	// runtime.NumCPU().
++	MaxActivePieceHashers int
++
+ 	// Enable BEP-14 Local Service Discovery by setting this. A nil value
+ 	// leaves LPD disabled.
+ 	LocalServiceDiscovery *LocalServiceDiscoveryConfig
+diff --git a/max-active-piece-hashers_test.go b/max-active-piece-hashers_test.go
+new file mode 100644
+index 0000000..b37009a
+--- /dev/null
++++ b/max-active-piece-hashers_test.go
+@@ -0,0 +1,45 @@
++package torrent
++
++import (
++	"testing"
++)
++
++// ClientConfig.MaxActivePieceHashers caps the pieces hashed at once by the
++// whole Client; 0 keeps the default (the environment variable, else the
++// number of CPUs).
++func TestMaxActivePieceHashersFromConfig(t *testing.T) {
++	for _, want := range []int{1, 3, maxActivePieceHashers + 5} {
++		cfg := TestingConfig(t)
++		cfg.MaxActivePieceHashers = want
++		cl, err := NewClient(cfg)
++		if err != nil {
++			t.Fatal(err)
++		}
++		got := 0
++		for cl.tryAcquirePieceHasher() {
++			got++
++			if got > want {
++				break
++			}
++		}
++		if got != want {
++			t.Errorf("MaxActivePieceHashers %d: %d hashers taken", want, got)
++		}
++		for range got {
++			cl.releasePieceHasher()
++		}
++		if !cl.belowMaxActivePieceHashers() {
++			t.Errorf("MaxActivePieceHashers %d: no slot after the releases", want)
++		}
++		cl.Close()
++	}
++	cfg := TestingConfig(t)
++	cl, err := NewClient(cfg)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer cl.Close()
++	if got := cl.maxActivePieceHashers(); got != maxActivePieceHashers {
++		t.Errorf("MaxActivePieceHashers 0: %d, want the default %d", got, maxActivePieceHashers)
++	}
++}
+-- 
+2.47.3
+

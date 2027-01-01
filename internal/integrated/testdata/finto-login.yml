@@ -1,0 +1,49 @@
+# A made-up private tracker with a login, for the tests: no real site has
+# these pages.
+id: finto-login
+name: Tracker finto con login
+language: it-IT
+type: private
+encoding: UTF-8
+links:
+  - https://finto-login.example/
+settings:
+  - {name: username, type: text, label: Utente}
+  - {name: password, type: password, label: Password}
+  - {name: freeleech, type: checkbox, label: Solo freeleech, default: false}
+  - {name: info, type: info, label: Nota, default: Una nota}
+login:
+  path: entra
+  method: post
+  inputs:
+    uid: "{{ .Config.username }}"
+    pwd: "{{ .Config.password }}"
+  error:
+    - selector: span.errore
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+search:
+  paths:
+    - path: cerca
+  inputs:
+    q: "{{ .Keywords }}"
+  rows:
+    selector: tr.riga
+    filters:
+      - name: andmatch
+  fields:
+    title:
+      selector: a.nome
+    details:
+      selector: a.nome
+      attribute: href
+    download:
+      selector: a.magnet
+      attribute: href
+    size:
+      selector: td.dim
+    seeders:
+      selector: td.semi
+    leechers:
+      selector: td.peer

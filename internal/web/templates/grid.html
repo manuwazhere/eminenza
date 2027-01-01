@@ -1,0 +1,4 @@
+{{define "grid"}}<div id="griglia" hx-get="richieste/griglia?filtro={{.Filter}}" hx-trigger="every 5s" hx-swap="outerHTML" data-nochange data-fp="{{.FP}}" hx-request='{"timeout":10000}' hx-disinherit="hx-request" data-poll>
+{{if .Cards}}<div class="grid reqgrid">{{range .Cards}}{{template "reqcard" .}}{{end}}</div>
+{{else}}<p class="empty">{{if eq .Filter "tutte"}}Ancora nessuna richiesta.{{else}}Nessuna richiesta in questa categoria.{{end}}</p>{{end}}
+</div>{{end}}

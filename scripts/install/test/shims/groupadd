@@ -1,0 +1,3 @@
+#!/bin/bash
+echo "${0##*/} $*" >>/state/calls
+echo "${!#}:x:$2:" >>/etc/group

@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="onecol">
+<p><a href="download">← Download</a></p>
+<h1>Collega a una richiesta</h1>
+{{with .Notice}}<p class="notice error">{{.}}</p>{{end}}
+{{with .Row}}<p class="lead"><strong>{{.Name}}</strong> · {{.Size}} · {{.State}}{{if ne .Progress "100%"}} {{.Progress}}{{end}}</p>{{end}}
+{{if .RequestID}}
+<p>È già un torrent di una richiesta. <a class="btn small" href="richieste/{{.RequestID}}">Apri la richiesta</a></p>
+{{else if .Choices}}
+<p>Scegli la richiesta: la pagina che segue mostra il piano (stagione ed episodi di una serie compresi) e chiede la conferma. Il torrent diventa della richiesta: lo segue il monitor, che lo importa a download finito.</p>
+{{if not .Suggested}}<p class="note">Il nome del torrent non indica con certezza nessuna delle richieste: scegli tu. Se la richiesta non c'è, creala prima dalla ricerca.</p>{{end}}
+<form class="torrentform" method="get" action="download/collega/avanti">
+  <input type="hidden" name="h" value="{{.Hash}}">
+  <div class="field">
+    <label for="richiesta">Richiesta</label>
+    <select id="richiesta" name="richiesta" required><button type="button" data-labels="{{if not .Suggested}}Scegli…&#10;{{end}}{{range .Choices}}{{.Label}}{{if .Suggested}} (suggerita dal nome){{end}}&#10;{{end}}"><selectedcontent></selectedcontent></button>
+      {{if not .Suggested}}<option value="">Scegli…</option>{{end}}
+      {{range .Choices}}<option value="{{.ID}}"{{if .Suggested}} selected{{end}}>{{.Label}}{{if .Suggested}} (suggerita dal nome){{end}}</option>{{end}}
+    </select>
+  </div>
+  <p><button class="btn primary" type="submit">Avanti</button> <a class="btn" href="download">Annulla</a></p>
+</form>
+{{else if not .Notice}}
+<p>Non c'è nessuna richiesta: creala prima dalla ricerca, poi torna qui.</p>
+{{end}}
+</div>
+{{end}}

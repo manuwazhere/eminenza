@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <title>Tracker A</title>
+    <item>
+      <title>Il.Nome.Della.Rosa.1986.iTA.ENG.1080p.BluRay.x264-GRP</title>
+      <guid>https://tracker-a.example/details/101</guid>
+      <link>http://prowlarr.test/1/download?apikey=SECRETKEY&amp;link=abc&amp;file=Il.Nome.Della.Rosa</link>
+      <pubDate>Sat, 24 Oct 2026 18:30:00 +0000</pubDate>
+      <size>8589934592</size>
+      <enclosure url="http://prowlarr.test/1/download?apikey=SECRETKEY&amp;link=abc&amp;file=Il.Nome.Della.Rosa" length="8589934592" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="seeders" value="12" />
+      <torznab:attr name="peers" value="15" />
+      <torznab:attr name="infohash" value="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" />
+    </item>
+    <item>
+      <title>The.Name.of.the.Rose.1986.2160p.UHD.BluRay.x265-GRP</title>
+      <guid>https://tracker-a.example/details/102</guid>
+      <pubDate>Fri, 23 Oct 2026 10:00:00 +0000</pubDate>
+      <enclosure url="magnet:?xt=urn:btih:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB&amp;dn=The.Name.of.the.Rose" length="0" type="application/x-bittorrent" />
+      <category>2045</category>
+      <category>100045</category>
+      <torznab:attr name="category" value="2045" />
+      <torznab:attr name="seeders" value="40" />
+      <torznab:attr name="size" value="21474836480" />
+      <torznab:attr name="infohash" value="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" />
+    </item>
+    <item>
+      <title>   </title>
+      <guid>https://tracker-a.example/details/103</guid>
+      <enclosure url="http://prowlarr.test/1/download?apikey=SECRETKEY&amp;link=empty" length="1" type="application/x-bittorrent" />
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,3 @@
+#!/bin/bash
+echo "${0##*/} $*" >>/state/calls
+case "$*" in *--vmid*) [ "${!#}" != 777 ] ;; *) echo 120 ;; esac

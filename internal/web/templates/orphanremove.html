@@ -1,0 +1,40 @@
+{{define "content"}}
+<div class="onecol">
+{{if .Done}}
+<h1>{{.Title}}</h1>
+<ul class="plan">{{range .Result}}<li>{{.}}</li>{{end}}</ul>
+<p><a class="btn" href="orfani">Torna agli orfani</a> <a class="btn" href="download">Vai ai download</a></p>
+{{else}}
+<h1>Rimuovi un torrent orfano</h1>
+{{with .Notice}}<p class="notice">{{.}}</p>{{end}}
+<section class="planbox" aria-labelledby="h-orph">
+  <h2 id="h-orph">{{.Name}}</h2>
+  {{/* The choices belong to the form that confirms (form="rimuovi"), so that «Rimuovi» sends the ones in sight, before the ones of the plan shown: when they differ nothing is removed (orphanRemove). The window gives them back to this form (app.js, paint). */}}
+  <form class="planchoice" method="get" action="orfani/{{.Hash}}/rimuovi">
+    <fieldset class="dlchoice">
+      <legend>Cosa togliere</legend>
+      <label class="opt"><input type="radio" form="rimuovi" name="file" value="no"{{if not .Files}} checked{{end}}> Solo il torrent: i file restano nella cartella dei download</label>
+      <label class="opt"><input type="radio" form="rimuovi" name="file" value="si"{{if .Files}} checked{{end}}> Torrent e file (solo quelli dentro la cartella dei download, e non quelli che usa un altro torrent)</label>
+    </fieldset>
+    {{if .Plan.BelowMinimum}}
+    <fieldset class="dlchoice">
+      <legend>È sotto il minimo di rapporto</legend>
+      <label class="opt"><input type="radio" form="rimuovi" name="sotto" value="attendi"{{if not .Now}} checked{{end}}> Lascialo seminare fino al minimo, poi si toglie da solo con i file</label>
+      <label class="opt"><input type="radio" form="rimuovi" name="sotto" value="subito"{{if .Now}} checked{{end}}> Toglilo subito</label>
+    </fieldset>
+    {{else}}<input type="hidden" form="rimuovi" name="sotto" value="{{if .Now}}subito{{else}}attendi{{end}}">{{end}}
+    <button class="btn small" type="submit" form="rimuovi" formmethod="get">Aggiorna il piano</button>
+  </form>
+  <ul class="plan">{{range .Plan.Lines}}<li>{{.}}</li>{{end}}</ul>
+</section>
+<form class="confirm" method="post" action="orfani/{{.Hash}}/rimuovi" id="rimuovi">
+  <input type="hidden" name="file" value="{{if .Files}}si{{else}}no{{end}}">
+  <input type="hidden" name="sotto" value="{{if .Now}}subito{{else}}attendi{{end}}">
+  <input type="hidden" name="piano" value="{{.Plan.Hash}}">
+  <button class="btn danger" type="submit">Rimuovi</button>
+  <a class="btn" href="orfani">Indietro</a>
+</form>
+{{end}}
+<template data-window="{{if .Done}}done{{else}}plan{{end}}"></template>
+</div>
+{{end}}

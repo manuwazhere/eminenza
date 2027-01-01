@@ -1,0 +1,48 @@
+# A made-up tracker for the tests of the spaces in the text of a page:
+# no-break spaces between numbers and units, two spaces a filter counts
+# on, a title on two lines. No real site has these pages.
+id: finto-spazi
+name: Spazi finti
+language: it-IT
+type: public
+links:
+  - https://spazi.example/
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: Film}
+  modes:
+    search: [q]
+search:
+  paths:
+    - path: "cerca/{{ .Keywords }}/"
+  rows:
+    selector: tr > td.voce
+  fields:
+    category:
+      text: 1
+    title:
+      selector: a.nome
+    details:
+      selector: a.nome
+      attribute: href
+    download:
+      selector: a.nome
+      attribute: href
+    date:
+      selector: span.quando
+      filters:
+        - name: timeago
+    size:
+      selector: div.coda
+      filters:
+        - name: regexp
+          args: "Dimensione. (.+?)  R"
+    grabs:
+      selector: div.coda
+      filters:
+        - name: regexp
+          args: "Richieste. (\\d+)"
+    seeders:
+      text: 1
+    leechers:
+      selector: span.peer

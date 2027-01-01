@@ -1,0 +1,2179 @@
+/* Eminenza: the look. Colors, spacing and radii are variables in theme.css, the only place to change them. */
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--font);
+}
+a { color: var(--accent-text); text-decoration: none; }
+@media (hover: hover) { a:hover { text-decoration: underline; } }
+h1 { font-size: var(--h1-size); line-height: 1.2; margin: 0 0 var(--s2); }
+h2 { font-size: 1.15rem; margin: var(--s5) 0 var(--s2); }
+img { max-width: 100%; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; border-radius: var(--radius-xs); }
+/* the fields of the forms: one style, the height, the letters, the border and the corner of the buttons; a box only says what is its own (the width, the background) */
+select, input[type="text"], input[type="number"], input[type="search"], input[type="password"], input[type="file"] {
+  box-sizing: border-box; height: var(--ctl-h); padding: 0 var(--ctl-pad); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font: inherit; font-size: .9375rem; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-ctl);
+}
+/* a closed menu is drawn here, with the corner of the other controls: Safari gives its own to a menu that has a border. The arrow is two strokes of the color of the
+   text (amber with it, and seen with forced colors), always at the right of the words; the open list is ours below, where the browser can, or the one of the system */
+select {
+  -webkit-appearance: none; appearance: none; padding-right: 1.75rem; text-overflow: ellipsis;
+  background-image: linear-gradient(to top right, transparent calc(50% - .8px), currentColor calc(50% - .8px) calc(50% + .8px), transparent calc(50% + .8px)), linear-gradient(to top left, transparent calc(50% - .8px), currentColor calc(50% - .8px) calc(50% + .8px), transparent calc(50% + .8px));
+  background-repeat: no-repeat; background-size: 5px 5px; background-position: right 15px center, right 10px center;
+}
+input[type="file"] { padding: 0; line-height: calc(var(--ctl-h) - 2px); }
+/* the ring of a field is its border: a field shows the focus after a click too (Safari on a menu), and a ring of 3 px there was heavy */
+:is(select, input[type="text"], input[type="number"], input[type="search"], input[type="password"], input[type="file"]):focus-visible { outline: none; border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); }
+
+/* left: 0, so that a hidden text at the end of a wide table (the «Azione»
+   of its last column) does not stretch the page past the screen */
+.sr { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--accent-strong); color: var(--accent-ink); padding: var(--s2) var(--s4); z-index: 50; }
+.skip:focus { left: 0; }
+
+main { flex: 1; width: 100%; margin: 0; padding: var(--s4) var(--gutter) var(--s6); overflow-x: clip; /* the rows go to the edges of the screen: what a scroll bar of the page would add is cut, not scrolled to */ }
+
+/* top bar */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  display: grid; align-items: center; gap: var(--s1) var(--s4);
+  grid-template-columns: auto minmax(8rem, 560px) 1fr auto;
+  grid-template-areas: "brand search menu gear";
+  padding: var(--s1) var(--gutter);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { grid-area: brand; font-weight: 700; font-size: var(--h1-size); line-height: 1.2; color: var(--accent-warm); letter-spacing: .02em; }
+.menu { grid-area: menu; justify-self: end; display: flex; flex-wrap: nowrap; gap: var(--s1); min-width: 0; }
+.menu a { position: relative; display: inline-flex; align-items: center; height: var(--ctl-h); color: var(--muted); padding: 0 var(--s2); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font-size: .9375rem; border-radius: var(--radius-ctl); }
+/* the rule of what is chosen or active: the words in amber (--accent-warm), and the frame too where the control has one; never a fill. The accent is for the icon, the slate and the ring of the focus. */
+.menu a[aria-current="page"] { color: var(--accent-warm); font-weight: 700; }
+@media (hover: hover) { .menu a:hover { text-decoration: none; color: var(--text); } }
+.menu a { white-space: nowrap; }
+/* «Cerca torrent» is in the top menu above 480 px (measured: it fits from 463 px up); at or under it the menu would
+   run off the screen, so the same page is in the gear menu instead (display: none
+   keeps the hidden one out of the tab order and of the screen readers) */
+.gearmenu .gear-browse { display: none; }
+@media (max-width: 480px) {
+  .menu a[href="cerca-torrent"] { display: none; }
+  .gearmenu .gear-browse { display: block; }
+  .gearbtn.onphone { color: var(--accent-warm); }
+}
+.search { grid-area: search; position: relative; min-width: 0; }
+/* under about 1000 px the menu goes to a second row, the search keeps its width */
+@media (max-width: 1000px) {
+  .top { grid-template-columns: auto minmax(0, 560px) 1fr auto; grid-template-areas: "brand search . gear" "menu menu menu menu"; }
+  .menu { justify-self: start; margin-left: calc(-1 * var(--s2)); }
+}
+/* from 1001 px up the menu stays on one row at its full width and it is the search field that shrinks (down to 220 px) */
+@media (min-width: 1001px) {
+  .top { grid-template-columns: auto minmax(220px, 560px) 1fr auto; }
+  .menu { min-width: auto; }
+}
+@media (max-width: 700px) {
+  .top { grid-template-columns: auto 1fr auto; grid-template-areas: "brand search gear" "menu menu menu"; gap: 0 var(--s2); padding-top: var(--s1); padding-bottom: var(--s1); }
+}
+
+/* the narrowest phones (320 px): a menu wider than the screen would take the bar at the bottom of «Download» out of it */
+@media (max-width: 350px) {
+  .menu { gap: 0; }
+  .menu a { padding-inline: .375rem; font-size: .875rem; }
+  html[data-theme="terminale"] .menu a { padding-inline: .375rem !important; font-size: .7rem !important; }
+}
+
+/* the gear: the rarely used pages */
+.gear { grid-area: gear; position: relative; }
+.gearbtn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; padding: 0; font: inherit; color: var(--muted); cursor: pointer;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius-pill);
+}
+.gearbtn[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }
+@media (hover: hover) { .gearbtn:hover { color: var(--text); background: var(--surface-2); } }
+.gearbtn.on { color: var(--accent-warm); }
+.geardot { position: absolute; top: .55rem; right: .55rem; width: .6rem; height: .6rem; border-radius: 50%; border: 2px solid var(--bg); box-sizing: content-box; }
+.geardot, .navdot { background: var(--warn); } /* the dot of the orphans on the gear, the one of the updates on «Indexers» */
+.gearmenu {
+  display: grid; gap: var(--s3); position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; min-width: 12rem; margin: 0; padding: var(--s2); list-style: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 32px var(--shadow);
+}
+.gearmenu[hidden] { display: none; }
+.gearmenu [role="menuitem"] { position: relative; display: flex; align-items: center; height: var(--ctl-h); padding: 0 var(--ctl-pad); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); color: var(--text); border-radius: var(--radius-ctl); }
+.gearmenu a[role="menuitem"]:focus-visible { background: var(--surface-2); text-decoration: none; }
+@media (hover: hover) { .gearmenu a[role="menuitem"]:hover { background: var(--surface-2); text-decoration: none; } }
+.gearmenu a[aria-current="page"] { color: var(--accent-warm); font-weight: 700; }
+.search input {
+  width: 100%; height: var(--ctl-h); padding: 0 var(--ctl-pad); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font: inherit; font-size: .9375rem; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-ctl);
+}
+.search.htmx-request input { background-image: linear-gradient(90deg, transparent, var(--surface-2), transparent); background-size: 200% 100%; animation: shimmer 1s linear infinite; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; }
+.suggest:empty { display: none; }
+.suggest-list, .suggest-empty {
+  list-style: none; margin: 0; padding: var(--s1); background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: 0 12px 32px var(--shadow);
+}
+.suggest-empty { padding: .8rem var(--s4); color: var(--muted); }
+.suggest-list a { display: flex; align-items: center; gap: var(--s3); padding: .4rem .6rem; border-radius: var(--radius-sm); color: var(--text); }
+.suggest-list a:focus-visible { background: var(--surface-2); text-decoration: none; }
+@media (hover: hover) { .suggest-list a:hover { background: var(--surface-2); text-decoration: none; } }
+.suggest-list .thumb { width: 40px; height: 60px; flex: none; background: var(--surface-2); border-radius: var(--radius-xs); overflow: hidden; }
+.suggest-list .thumb img { display: block; width: 40px; height: 60px; object-fit: cover; }
+.suggest-list .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.suggest-list .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suggest-list .sub, .sub { color: var(--muted); font-size: .85rem; }
+.suggest-list .all a { justify-content: center; color: var(--accent-text); }
+/* on a phone the box goes from a margin of the page to the other, not as wide as the field: with the field no longer positioned its sides are the header's, and
+   top: auto leaves it where it would be in the page, under the field, whatever the height of that. The header stays in place while the page scrolls, so what does
+   not fit under it scrolls in the box; at its end the finger goes on to the page, which is how the last rows come out from behind a keyboard that covers them. */
+@media (max-width: 700px) {
+  .search { position: static; }
+  .suggest { left: var(--gutter); right: var(--gutter); top: auto; margin-top: 6px; }
+  .suggest-list { max-height: calc(100vh - 5rem); max-height: calc(100dvh - 5rem); overflow-y: auto; }
+  /* the picture is out of the line, so a state too long to stay beside the title goes under it and not over it */
+  .suggest-list li:not(.all) a { position: relative; flex-wrap: wrap; align-content: center; gap: 2px var(--s3); min-height: calc(60px + .8rem); padding-left: calc(.6rem + 40px + var(--s3)); }
+  .suggest-list .thumb { position: absolute; left: .6rem; top: 0; bottom: 0; margin-block: auto; }
+  .suggest-list .t { flex-basis: 7rem; }
+  .top:has(.suggest-list) { z-index: 22; } /* over the bars at the bottom of «Download», which would cover its last row */
+}
+
+#avvisi:empty { display: none; }
+#avvisi { margin: var(--s3) 0 0; padding: 0 var(--gutter); width: 100%; }
+
+/* buttons */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; height: var(--ctl-h); padding: 0 var(--ctl-pad); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font: inherit; font-size: .9375rem; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-ctl);
+}
+@media (hover: hover) { .btn:hover { text-decoration: none; border-color: var(--muted); } }
+.btn.primary { background: transparent; color: var(--accent-warm); border-color: var(--accent-warm); }
+@media (hover: hover) { .btn.primary:hover:not([disabled]) { background: color-mix(in srgb, var(--accent-warm) 14%, transparent); } } /* a light tint with a mouse only, never on a touch screen */
+.btn.primary[disabled] { opacity: .6; }
+.btn.big { padding: 0 var(--s5); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); }
+.btn.small { padding: 0 var(--ctl-pad); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font-size: .875rem; }
+.btn.ghost { background: transparent; }
+.btn.danger { background: var(--bad); color: var(--bad-ink); border-color: var(--bad); }
+.btn.danger-outline { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); background: transparent; }
+/* After the rules at rest, which weigh as much as .btn:hover and would win: the border lights up, the button is not filled. */
+@media (hover: hover) { .btn.danger-outline:hover:not([disabled]) { border-color: var(--bad); } .btn.danger:hover:not([disabled]) { border-color: var(--text); } }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn[hidden] { display: none; }
+
+/* home */
+.lead { color: var(--muted); margin: 0 0 var(--s4); }
+.backrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); } /* the name of the title and the button back to its request, in a line (R18h) */
+.sechead { display: flex; justify-content: space-between; align-items: baseline; }
+.empty { color: var(--muted); text-align: center; padding: var(--s6) 0; }
+.note { color: var(--muted); font-size: .9rem; }
+
+/* posters: the minimum column grows with the screen (about 7 columns at 1512 px, 10 at 2560 px), so a big screen gets bigger posters, not only more of them */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 11vw, 220px), 1fr)); gap: var(--s4); }
+.card { display: block; color: var(--text); }
+@media (hover: hover) { .card:hover { text-decoration: none; } }
+@media (hover: hover) { .card:hover .poster { border-color: var(--accent-text); } }
+.poster {
+  position: relative; aspect-ratio: 2 / 3; overflow: hidden; background: var(--surface-2);
+  border: 2px solid transparent; border-radius: var(--radius);
+}
+.poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* the results of the search of a title to link a torrent to: a card with a button, wrapping on a phone */
+.pickgrid { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s4); }
+.pick { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.pick .card { flex: 1; overflow-wrap: anywhere; }
+.pick .btn { text-align: center; }
+.noposter { display: flex; align-items: center; justify-content: center; height: 100%; padding: var(--s3); text-align: center; color: var(--muted); font-weight: 600; }
+.meta { display: flex; flex-direction: column; padding: .4rem .1rem 0; }
+.name { font-weight: 600; line-height: 1.25; }
+
+.badge {
+  display: inline-block; vertical-align: middle; position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px);
+  box-sizing: border-box; height: 1.5rem; line-height: calc(1.5rem - 2px); padding: 0 var(--s2); border-radius: var(--radius-ctl); font-size: .75rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line);
+}
+.suggest-list .badge { position: static; flex: none; }
+.b-available { background: var(--ok); color: var(--ok-ink); border-color: var(--ok); }
+/* one family of greens: "available" is full, "partly" is the same green as a tint and a frame (same shape, same size) */
+.b-partial { background: var(--ok-soft); color: var(--ok-text); border-color: var(--ok); }
+.b-downloading, .b-downloaded { background: var(--accent-strong); color: var(--accent-ink); border-color: var(--accent-strong); }
+.b-searching { background: var(--accent-soft); }
+.b-to_choose { background: var(--surface); color: var(--accent-warm); border-color: var(--accent-warm); }
+.b-requested { background: var(--surface-2); color: var(--muted); }
+.b-not_found, .b-refused, .b-waiting { background: var(--warn); color: var(--warn-ink); border-color: var(--warn); }
+.b-blocked, .b-import_fail, .b-missing { background: var(--bad); color: var(--bad-ink); border-color: var(--bad); }
+
+/* request cards */
+.req { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2); display: flex; flex-direction: column; gap: var(--s2); }
+/* The cards of the library share their rows: poster, title with its line below, bar. A title on two or three lines pushes the bars of the cards beside it down with it.
+   Where there is no subgrid the cards are columns of their own. All that is done with a title is done on its page (message 662). */
+.reqgrid { row-gap: 0; }
+.req { margin-bottom: var(--s4); }
+@supports (grid-template-rows: subgrid) {
+  .req { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 0; }
+  .req .cardlink { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+  .req .meta { padding-top: var(--s2); } /* the room that a short title leaves is under its line, above the bar */
+  .req .dlbar { padding-top: var(--s1); }
+  /* with something to choose the cards have a row more, for its words and «Scegli…» (message 684) */
+  .reqgrid:has(.choosebox) .req { grid-row: span 4; }
+  .req .choosebox { grid-row: 4; padding-top: var(--s2); }
+}
+.choosebox { display: flex; flex-direction: column; gap: var(--s2); }
+.choosebox .btn { margin-top: auto; }
+.cardlink { display: block; color: var(--text); }
+@media (hover: hover) { .cardlink:hover { text-decoration: none; } }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: auto; }
+.actions form { margin: 0; }
+.busy { color: var(--accent-text) !important; }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 var(--s4); } /* the rows as far apart as the buttons (R5) */
+.tabs a { position: relative; display: inline-flex; align-items: center; height: var(--ctl-h); padding: 0 var(--ctl-pad); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font-size: .9375rem; border: 1px solid var(--line); border-radius: var(--radius-ctl); color: var(--muted); }
+.tabs a[aria-current="page"] { color: var(--accent-warm); border-color: var(--accent-warm); font-weight: 600; }
+@media (hover: hover) { .tabs a:hover { text-decoration: none; color: var(--text); } }
+/* the number beside a section: a small label of its own, the same everywhere */
+.count { display: inline-block; margin-left: var(--s2); padding: 0 var(--s2); min-width: 1.4rem; text-align: center; font-size: .8rem; line-height: 1.5; font-variant-numeric: tabular-nums; vertical-align: baseline; background: var(--surface-2); border-radius: var(--radius-ctl); }
+.tabs a[aria-current="page"] .count { background: var(--bg); }
+
+/* the page of a title */
+.title { position: relative; }
+.backdrop { position: absolute; inset: 0 calc(-1 * var(--gutter)) auto; height: clamp(380px, 34vw, 620px); overflow: hidden; z-index: -1; }
+.backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: center top; opacity: .28; } /* the top of the picture: the heads (R21c) */
+.backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 30%, var(--bg)); }
+/* from 701 px the picture fills the window and stays still, the page scrolls over it; the veil darker where the words are (R21c, to see again on
+   real pictures in Safari) */
+@media (min-width: 701px) {
+  .backdrop { position: fixed; inset: 0; height: auto; pointer-events: none; }
+  .backdrop img { opacity: .5; }
+  .backdrop::after { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 35%, transparent) 0, color-mix(in srgb, var(--bg) 70%, transparent) 32%,
+    color-mix(in srgb, var(--bg) 75%, transparent) 60%, color-mix(in srgb, var(--bg) 75%, transparent) 100%); }
+}
+/* the column of the text is minmax(0, 1fr), not 1fr: a 1fr track does not go under the width of its content, and the synopsis, the table and the buttons (--colw) came out of the right edge of a window of about 960 px (R22a) */
+.titlegrid { display: grid; grid-template-columns: clamp(240px, 20vw, 340px) minmax(0, 1fr); gap: var(--s5); padding-top: var(--s4); }
+/* From 1400 px the text of the title keeps its column (--colw: a readable line) and «Dove guardarlo» takes the space beside it, at the top, instead of going below
+   the form; under it, one column as on a phone. The page of a title has no maximum width: its margin is the header's. */
+@media (min-width: 1400px) {
+  .titleinfo { display: grid; grid-template-columns: var(--colw) minmax(0, 1fr); column-gap: var(--s6); align-items: start; }
+  .titleinfo > .where { margin-top: 0; padding-top: var(--s3); }
+  /* the column beside the text is narrow: the services wrap by their own width, not in the 12 columns of the rows of 4 and 3 (those are for the full width) */
+  .titleinfo > .where ul { display: flex; flex-wrap: wrap; }
+  .titleinfo > .where li { grid-template-columns: auto auto; }
+  .titleinfo > .where li span { overflow: visible; text-overflow: clip; }
+}
+.titleposter { aspect-ratio: 2 / 3; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); box-shadow: 0 12px 32px var(--shadow); }
+.titleposter img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.year { color: var(--muted); font-weight: 400; }
+.original { color: var(--muted); margin: 0 0 var(--s2); }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); color: var(--muted); margin: 0 0 var(--s2); }
+.genres { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; padding: 0; margin: 0 0 var(--s4); }
+.genres li { display: inline-flex; align-items: center; height: var(--ctl-h); padding: 0 var(--s3); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); border: 1px solid var(--line); border-radius: var(--radius-ctl); font-size: .85rem; } /* as high as the controls, the words placed as theirs (R18d) */
+
+/* The panel of a request: no box, its text where the synopsis starts (R11b). */
+.panel { margin: var(--s4) 0; }
+.panel > p, .pfast > p, .pfast > .dlbar { contain: inline-size; } /* .pfast: the part of the panel that refreshes every second (#richiesta-stato) */
+.ptail { max-width: 100%; }
+/* From 701 px one width for the synopsis, the panel (its lines, its bar, the table and the buttons) and the boxes of the form: --colw (R20c).
+   «Elimina tutto…» on the right edge, so that the table and the last button end together with any font; under 701 px the whole column. */
+@media (min-width: 701px) {
+  .overview, .panel > p, .pfast > p, .pfast > .dlbar { max-width: var(--colw); }
+  .ptail { width: var(--colw); }
+  .panel .actions > :last-child { margin-left: auto; }
+}
+.pstate { margin: 0 0 var(--s2); font-weight: 600; } /* the one status of a request (R11) */
+/* in the panel, in a frame as the controls, not one: border and words in the colour of the badge of the same state (R18b) */
+.pframe { display: flex; align-items: center; width: fit-content; max-width: 100%; min-height: var(--ctl-h); padding: 0 var(--ctl-pad); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); border: 1px solid; border-radius: var(--radius-ctl); background: transparent; cursor: default; }
+.pfast > .pframe { contain: none; } /* the frame is as wide as its words: contained it would be 0 wide, the words out of it */
+.pframe.k-available, .pframe.k-partial { color: var(--ok); }
+.pframe.k-downloading, .pframe.k-downloaded { color: var(--accent-text); }
+.pframe.k-searching, .pframe.k-requested { color: var(--muted); }
+.pframe.k-to_choose { color: var(--accent-warm); }
+.pframe.k-not_found, .pframe.k-refused, .pframe.k-waiting { color: var(--warn); }
+.pframe.k-blocked, .pframe.k-import_fail, .pframe.k-missing { color: var(--bad); }
+/* «Import non riuscito · Risolvi…» (messages 420 and 422, U2): the frame of the status as before, words and border --bad, no fill; a link to the ways out, a light tint of its colour under a mouse only, never amber */
+.pframe.resolve { cursor: pointer; }
+@media (hover: hover) { .pframe.resolve:hover { text-decoration: none; background: color-mix(in srgb, currentColor 12%, transparent); } }
+/* the line of the status: its frame, «Dettagli» and the link to the downloads, then the rest of the part that refreshes every second, under them. The two parts refresh
+   on their own and their boxes are not there (display: contents): the line is one (message 662) */
+.pline { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
+.pline > .pfast, .pline > .pmore { display: contents; }
+.pline .pframe { margin: 0; }
+.pline > .pfast > :not(.pframe) { order: 2; flex: 0 0 100%; margin: 0; }
+/* what there is to choose, and its button at the right edge (message 684) */
+.chooseline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); }
+.pline > .pfast > .chooseline.now { flex: 1 1 14rem; } /* beside «Da scegliere», where there is room */
+@media (min-width: 701px) { .pline:has(.chooseline) { max-width: var(--colw); } }
+@media (max-width: 700px) {
+  .seasonrow td > .sub { display: block; }
+  .seasonrow .del:has(.btn + .btn) .btn { margin-block: var(--s1); } /* one over the other: «Elimina» does not touch «Scegli…» (message 687) */
+}
+.pmore > * { order: 1; }
+.pmore .narrow { display: none; }
+@media (max-width: 700px) { .pmore .wide { display: none; } .pmore .narrow { display: inline; } }
+.details > summary { list-style: none; -webkit-user-select: none; user-select: none; }
+.details > summary::-webkit-details-marker { display: none; }
+.waitdot { flex: none; width: .5rem; height: .5rem; margin-left: var(--s2); border-radius: 50%; background: var(--warn); }
+/* under its button, at the left edge of the line: never out of the page, on a phone as wide as it */
+.detailsbox { position: absolute; left: 0; z-index: 20; box-sizing: border-box; width: min(29.5rem, 100%); margin-top: var(--s2); padding: var(--s3) var(--s4) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 32px var(--shadow); font-size: .9rem; overflow-wrap: anywhere; }
+.detailshead { display: flex; justify-content: space-between; align-items: center; min-height: var(--ctl-h); font-size: 1.05rem; }
+.detailsclose { position: relative; width: var(--ctl-h); height: var(--ctl-h); margin-right: calc(-1 * var(--s2)); padding: 0; font: inherit; font-size: 1.25rem; line-height: 1; color: var(--muted); background: none; border: 0; cursor: pointer; }
+.detailsclose[hidden] { display: none; }
+.detailsbox h3 { margin: var(--s3) 0 0; color: var(--text); font-size: inherit; font-weight: 600; }
+.detailshead + h3 { margin-top: var(--s1); }
+.detailsbox p { margin: 2px 0 0; color: var(--muted); }
+.lastjob { color: var(--text); } /* the last search of the request: read as the rest of the panel, not grey */
+.lastjob.failed { color: var(--bad); }
+.seasons { width: 100%; border-collapse: collapse; margin: var(--s3) 0; font-size: .95rem; }
+.seasons th, .seasons td { text-align: left; padding: .35rem var(--s2); border-bottom: 1px solid var(--line); }
+.seasons thead th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+/* on the narrowest phones the four columns fit also with «Scegli…» or «Elimina» */
+@media (max-width: 340px) { .seasons { font-size: .8125rem; } .seasonrow .btn { font-size: .75rem; padding-inline: .375rem; } }
+.seasons .syear { color: var(--muted); font-weight: 400; font-size: .85em; margin-left: .15em; }
+.seasons .seasonrow th { white-space: nowrap; }
+.seasons .del { text-align: right; padding-right: 0; } /* «Elimina» of each row at the right edge of the table, the edge of «Elimina tutto…» (R18a) */
+/* the row that opens into the list of its episodes (Speciali): closed, the list loaded when it is opened; on a phone each episode wraps onto two lines */
+.seasons .openrow td { padding: 0; }
+/* a season opens its list (D50, message 670): the whole row does with the pointer, and the button of it is the arrow, the number and the year (made by app.js); the list's own summary is not shown */
+.epfold { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; gap: var(--s2); align-items: center; vertical-align: middle; border-radius: var(--radius-ctl); }
+.epfold[aria-expanded="true"]::before { transform: rotate(180deg); }
+.epfold:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.seasonrow:has(.epfold) { cursor: pointer; }
+@media (hover: hover) { .seasonrow:has(.epfold):hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); } }
+/* The arrow of all that opens, one for the site: down when closed, up when open. A summary that is a button (.btn, «freno») or is not on show (.sr) has none. */
+.epfold::before, summary:not(.btn, .sr, .brake > *)::before { content: ""; flex: none; width: 1.25rem; height: 1.25rem; background: var(--accent-text); -webkit-mask: var(--chevron) center / contain no-repeat; mask: var(--chevron) center / contain no-repeat; transition: transform .15s; }
+summary:not(.btn, .sr, .brake > *) { display: flex; align-items: center; gap: var(--s2); list-style: none; }
+summary:not(.btn, .sr, .brake > *)::-webkit-details-marker { display: none; }
+details[open] > summary:not(.btn, .sr, .brake > *)::before { transform: rotate(180deg); }
+@media (forced-colors: active) { .epfold::before, summary:not(.btn, .sr, .brake > *)::before { background: ButtonText !important; } }
+
+.explore { margin: var(--s3) 0; }
+/* the title and the menu on one line; the title as «Quali stagioni vuoi?» (the legend of the form): the same face and size */
+.exploreline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.explore h2 { font-size: 1rem; font-weight: 600; margin: 0; }
+.explore select { max-width: 100%; background-color: transparent; }
+.explore .eplist { margin-top: var(--s2); }
+/* from 701 px the list of «Esplora le puntate» has the width of the column of the text, like the synopsis and the panel (--colw), not that of the page */
+@media (min-width: 701px) { .explore { max-width: var(--colw); } }
+.openseason > summary { cursor: pointer; padding: .5rem var(--s2); font-weight: 600; }
+.openseason .eplist, .seasonfold .eplist { padding: 0 var(--s2) var(--s2); }
+/* under a season of the table the list ends where the table ends, at the right edge of «Elimina» of the rows above (no room on the right, like .del), and has no room
+   under the last episode: the line of the row below is its end, as the lines between the rows of the table are (8 December) */
+.seasons .openrow .eplist { padding: 0 0 0 var(--s2); }
+.seasons .openrow .eps { margin: 0; }
+.eps { list-style: none; margin: 0 0 var(--s2); padding: 0; }
+.eps li { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem var(--epact, var(--epsearch, 7.5rem)); gap: .1rem var(--s2); align-items: center; padding: .3rem 0; border-top: 1px solid var(--line); }
+.eps .epwho { display: flex; gap: var(--s2); align-items: baseline; min-width: 0; white-space: nowrap; }
+.eps .epcode { font-variant-numeric: tabular-nums; color: var(--muted); flex: 0 0 auto; }
+.eps .epname { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.eps .epair { color: var(--muted); text-align: center; white-space: nowrap; }
+.eps .epact { text-align: right; white-space: nowrap; }
+/* An episode to watch: its number, the ▶ and the title are one button. In a list with one, the titles of the others keep their place in the column (the ▶ and its gap). */
+.epgo { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: 2rem; padding: 0 var(--s2); margin-left: calc(-1 * var(--s2)); border-radius: var(--radius-ctl); cursor: pointer; touch-action: manipulation; }
+.epgo .mark { width: 1.15rem; height: 1.15rem; color: var(--ok); }
+.epgo:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+@media (hover: hover) { .epgo:hover { background: var(--surface-2); } .epgo:hover .epname { text-decoration: underline; text-underline-offset: 3px; } }
+.eps:has(.epgo) .epwho { align-items: center; }
+.eps:has(.epgo) .epwho > .epcode + .epname { margin-left: calc(1.15rem + var(--s2)); }
+@media (max-width: 700px) {
+  /* on a phone a row is of two lines, with files or without: beside the date and the button a title had room for a few letters. A long title goes on the next line
+     between its words, and the state goes under it rather than leave it less than a long word (message 687); only a word longer than the row is broken */
+  .eps li { grid-template-columns: minmax(0, 1fr) auto; }
+  .eps .epwho { grid-column: 1 / -1; flex-wrap: wrap; row-gap: 0; }
+  .eps:has(.epgo) .epwho { min-height: 2.5rem; }
+  .eps .epair { text-align: left; }
+  .epgo { min-height: 2.5rem; padding-block: var(--s1); }
+  .eps .epname { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .eps .epwho > .epname { flex: 1 1 27ch; max-width: max-content; }
+  .eps .epwho > .epgo { flex: 1 1 37ch; max-width: max-content; }
+}
+.eps .epstate { flex: 0 0 auto; font-size: .8rem; }
+.eps .st-library { color: var(--ok); }
+.eps .st-download { color: var(--accent-text); }
+.eps .st-choose { color: var(--accent-warm); }
+/* a list with an episode to choose: two buttons at the end of its row (message 684) */
+.eps:has(.tochoose) { --epact: 13.5rem; }
+.eps .tochoose .epwho { flex-wrap: wrap; row-gap: 0; }
+.eps .epchoose { flex: 0 0 100%; }
+.eps .st-wait { color: var(--muted); }
+
+.reqform { margin: var(--s3) 0; }
+.reqform fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2) var(--s3); margin: 0 0 var(--s3); }
+.reqform legend { padding: 0 var(--s2); font-weight: 600; }
+.opt, .chk { display: block; padding: .2rem 0; }
+.seasonpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .1rem var(--s3); margin: 0 0 var(--s1) 1.4rem; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-strong); width: 1.1rem; height: 1.1rem; vertical-align: -.2em; margin-right: .4rem; }
+
+/* the boxes: one border, one corner (that of the buttons) and the room of a button at the sides and above and below a line; the colour only in the variants */
+.notice, .summary, .planbox { border: 1px solid var(--line); border-radius: var(--radius-ctl); padding: var(--s1) var(--s3); }
+/* a notice as high as a control when it has one line (and higher only with more lines): the room of a control at the sides, the words where a control puts them,
+   the rest of the height split above and below the line (the controls centre theirs with flex; a notice holds running words, so the same is done with padding) */
+.notice { --notice-gap: max(0px, calc((var(--ctl-h) - 2px - var(--ctl-lift) - var(--ctl-drop) - 1lh) / 2)); display: flow-root; box-sizing: border-box; min-height: var(--ctl-h); padding: calc(var(--ctl-drop) + var(--notice-gap)) var(--ctl-pad) calc(var(--ctl-lift) + var(--notice-gap)); }
+.notice, .summary { background: var(--surface-2); }
+.replnotes { margin: var(--s2) 0; padding-left: var(--s4); } /* a replacement that waits or did not happen (D36) */
+.notice { margin: var(--s3) 0; } /* the room of a .planbox around it, not that of a paragraph (R20e) */
+/* from 701 px the boxes of every page as wide as the column of a title, not from one edge of the page to the other (R20e) */
+@media (min-width: 701px) { main .notice, main .planbox { max-width: var(--colw); } }
+/* the pages of a plan and of a confirmation in one column from 701 px: the title, the words, the choices, the boxes and the buttons, all to one
+   edge (R21b); a long name or path goes to a new line inside it */
+.onecol { overflow-wrap: anywhere; }
+@media (min-width: 701px) { .onecol { max-width: var(--colw); } }
+.notice.error { border-color: var(--bad); color: var(--bad); }
+.notice.wait { border-color: var(--accent-warm); color: var(--accent-warm); } /* «Usa questa» fetching the file: amber, then the plan or the red notice */
+.choosefail .actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin: var(--s2) 0; }
+.choosefail .actions form { margin: 0; }
+
+.person { flex: none; width: 110px; display: flex; flex-direction: column; }
+.face { width: 110px; height: 150px; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 2rem; }
+.face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pname { font-weight: 600; font-size: .9rem; margin-top: .3rem; line-height: 1.2; }
+.role { color: var(--muted); font-size: .8rem; }
+
+/* delete */
+.planbox { background: var(--surface); margin: var(--s3) 0; overflow-wrap: anywhere; }
+.planbox p, .planbox h2, .planbox h3 { margin-block: var(--s3); } /* the lines of a plan as close as the rest of the box (R11c) */
+.planbox > :first-child { margin-top: var(--s2); } /* the same room above the first line and under the last, a list or a title (R20e) */
+.planbox > :last-child { margin-bottom: var(--s2); }
+.planhead { color: var(--muted); }
+.plan { margin: 0; padding-left: 1.2rem; }
+.plan:not(.bullets) { list-style: none; padding-left: var(--s2); }
+/* a season of the plan of a show (R21d): its summary always there, its files folded, the folder once above their names */
+.plangroup { margin: var(--s1) 0; }
+.plangroup > summary { cursor: pointer; }
+.plangroup .plandir { margin: var(--s1) 0 0 var(--s4); color: var(--muted); }
+.plangroup .plan { margin-left: var(--s4); }
+.confirm { display: flex; gap: var(--s3); flex-wrap: wrap; }
+.btn.long { box-sizing: border-box; max-width: 100%; height: auto; min-height: var(--ctl-h); padding-bottom: calc(.25rem + var(--ctl-lift)); padding-top: calc(.25rem + var(--ctl-drop)); white-space: normal; text-align: center; line-height: 1.2; } /* a long name on a narrow page: on two lines where the letters are wide. Its own room above and below: the one a phone gives to every button counts here, where the height is free (message 692) */
+.planform > .planbox { flex: 1 1 100%; } /* a box inside the form keeps its line: the buttons always under it, also with a short name (message 610) */
+
+.foot { padding: var(--s5) var(--gutter); text-align: center; color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line); }
+.foot p { margin: 0; }
+
+/* the heading that says what the current entry of the menu already says: out of sight on a phone, there for screen readers */
+@media (max-width: 700px) {
+  h1.samenav { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+}
+
+/* phone */
+@media (max-width: 700px) {
+  main { padding-top: var(--s3); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--s3); }
+  .titlegrid { grid-template-columns: minmax(0, 1fr); } /* never wider than the page for what is in it */
+  .titleposter { width: 55%; max-width: 240px; margin: 0 auto; }
+  .backdrop { height: 300px; }
+  .btn { padding: .65rem var(--ctl-pad); padding-bottom: calc(.65rem + var(--ctl-lift)); padding-top: calc(.65rem + var(--ctl-drop)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+
+/* progress bar of a download: an SVG, so that no inline style is needed */
+.dlbar { display: flex; flex-direction: column; gap: var(--s1); margin-top: var(--s1); }
+.bar { display: block; width: 100%; height: var(--bar-h); border-radius: var(--radius-bar-thin); overflow: hidden; }
+.bar .track { fill: var(--surface-2); }
+.bar .fill { fill: var(--accent-strong); }
+.dlbar.blocked .fill { fill: var(--bad); }
+.bartext { font-size: .8rem; color: var(--muted); }
+.card .dlbar { padding: 0 var(--s1); }
+
+/* rows to scroll with a finger or the wheel */
+/* The same gap above and below the title of a section, measured on the text: 12 px. Above: the 12 of padding that the row keeps below its text (for the ring of the focus).
+   Below: 4 of the title and 8 of the row. */
+.showrow { margin: 0; }
+.showrow > .sechead h2 { margin: 0 0 var(--s1); }
+/* A row of posters (or of chips) goes to the edges of the screen: the wrap takes the page margin back (and what a screen wider than the page adds), the row gives
+   it back as padding, so that the first one is on the margin of the page and the next peeks out in the penumbra on the right.
+   The margin of the page is --gutter at every width, the header's: no maximum width, a wider screen shows more posters (see --n below), not bigger ones.
+   The width of a poster is worked out for each breakpoint: n whole ones and .4 of the next, so that at no width does a row end on a whole poster.
+   No snap: a row stays where it is left. */
+.rowwrap {
+  --edge: var(--gutter);
+  --gap: var(--s4); --fade: 56px; --n: 2;
+  --ml: var(--mask-on); --ml-start: 0px; --ml-end: 0px; --mr: var(--mask-on); --mr-start: 100%; --mr-end: 100%; --peek: var(--fade);
+  position: relative; margin-inline: calc(-1 * var(--edge));
+}
+/* the part of the next poster that shows, from the end of the last whole one to the edge of the screen */
+.row { --peek: calc(.4 * (100% - var(--edge) - var(--n) * var(--gap)) / (var(--n) + .4)); }
+/* the penumbra goes to the edge: on the right over all that peeks out, down to a quarter of the opacity; on the left, once scrolled, from the margin of the page (and a bit) down to a quarter */
+.rowwrap.more-left { --ml: var(--mask-dim); --ml-end: calc(var(--edge) + 24px); }
+.rowwrap.more-right .row, .rowwrap.more-right .genrechips { --mr: var(--mask-dim); --mr-start: calc(100% - var(--peek)); }
+.row, .genrechips {
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; overflow-x: auto; scroll-snap-type: none;
+  padding-inline: var(--edge); scroll-padding-inline: var(--edge);
+  -webkit-mask-image: linear-gradient(to right, var(--ml) var(--ml-start), var(--mask-on) var(--ml-end), var(--mask-on) var(--mr-start), var(--mr) var(--mr-end));
+  mask-image: linear-gradient(to right, var(--ml) var(--ml-start), var(--mask-on) var(--ml-end), var(--mask-on) var(--mr-start), var(--mr) var(--mr-end));
+}
+.row::-webkit-scrollbar, .genrechips::-webkit-scrollbar { display: none; }
+/* on a phone the penumbra is the short one: nothing at the very edge, 56 px of fade */
+@media (max-width: 700px) {
+  .rowwrap.more-left { --ml: transparent; --ml-end: var(--fade); }
+  .rowwrap.more-right .row, .rowwrap.more-right .genrechips { --mr: transparent; --mr-start: calc(100% - var(--fade)); }
+}
+/* room above and below, so that the ring of the focus and the border of the hover are not cut by the scrolling */
+.row { display: flex; gap: var(--gap); list-style: none; margin: 0; padding-block: var(--s2) var(--s3); }
+.row > li { flex: none; width: calc((100% + var(--edge) - var(--n) * var(--gap)) / (var(--n) + .4)); }
+.row .meta { min-width: 0; }
+/* a title and its line below are two lines, always: a long title is cut with an ellipsis (the whole one is in its title attribute), so that the row has a height that does not change */
+.row .name, .row .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .face { width: 100%; height: auto; aspect-ratio: 2 / 3; }
+/* from 701 px a poster in a row (and a face of the cast) is as wide as one of the grids, clamp(150px, 11vw, 220px) (block 1c, point 1): the same width on the same screen; the phone keeps the n-per-width scale above.
+   What peeks out on the right is whatever the width leaves, so the fade is the fixed one. */
+@media (min-width: 701px) {
+  .row { --peek: var(--fade); }
+  .row > li { width: clamp(150px, 11vw, 220px); }
+}
+.rowarrow { display: none; }
+.skeleton > li { aspect-ratio: 2 / 3; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.slot-more { min-height: 1px; }
+.personlink { display: flex; flex-direction: column; color: var(--text); }
+@media (hover: hover) { .personlink:hover { text-decoration: none; } }
+@media (hover: hover) { .personlink:hover .face { outline: 2px solid var(--accent-text); } }
+
+/* filters of the results: one line, wrapping on a phone */
+.filterbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin: var(--s2) 0 var(--s4); padding: var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.filterbar fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.filterbar .field { display: flex; flex-direction: column; gap: var(--s1); font-size: .8rem; color: var(--muted); }
+.filterbar .years { display: flex; gap: var(--s2); }
+.filterbar input[type="number"] { width: 5.5rem; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-ctl); overflow: hidden; }
+.segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.segmented label { padding: 0 var(--s4); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); height: calc(var(--ctl-h) - 2px); display: flex; align-items: center; cursor: pointer; color: var(--muted); border-right: 1px solid var(--line); }
+.segmented label:last-of-type { border-right: 0; }
+/* the ring of the checked one is square and the box clips it at the rounded corners: the first and the last take the inner radius of the box (1px of border less), so that the ring follows the corner */
+.segmented label:first-of-type { border-top-left-radius: calc(var(--radius-ctl) - 1px); border-bottom-left-radius: calc(var(--radius-ctl) - 1px); }
+.segmented label:last-of-type { border-top-right-radius: calc(var(--radius-ctl) - 1px); border-bottom-right-radius: calc(var(--radius-ctl) - 1px); }
+.segmented input:checked + label { color: var(--accent-warm); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent-warm); }
+.segmented input:focus-visible + label { outline: 3px solid var(--accent-text); outline-offset: -3px; }
+.filterbar .btn { align-self: flex-end; }
+
+/* where to watch */
+.where { margin: var(--s4) 0; }
+.where h2 { margin-top: 0; }
+.providers { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); list-style: none; padding: 0; margin: 0; }
+.providers li { display: flex; align-items: center; gap: var(--s2); }
+.providers img { border-radius: var(--radius-sm); }
+
+/* the page of a person */
+.personhead { display: grid; grid-template-columns: 185px 1fr; gap: var(--s5); margin: var(--s4) 0; }
+.personface { width: 185px; aspect-ratio: 2 / 3; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 3rem; color: var(--muted); }
+.personface img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.more summary { cursor: pointer; color: var(--accent-text); }
+.credit { display: flex; flex-direction: column; gap: var(--s2); }
+.credit form { margin: 0; }
+.credit > .card, .credit > .cardwrap { flex: 1 1 auto; } /* the card (of the filmography: .card; of the list: .cardwrap) takes the free height of the grid row, so every button sits at the bottom, at the same height */
+.credit > form { display: flex; width: 100%; }
+/* one look for the button of a form and the link: the same box, background, border and text, whatever the element */
+.credit .btn { flex: 1 1 auto; width: 100%; box-sizing: border-box; height: var(--ctl-h); background: var(--surface-2); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: .875rem; font-weight: 600; line-height: 1; text-align: center; text-decoration: none; }
+.credit .role { color: var(--muted); font-size: .8rem; }
+
+@media (max-width: 700px) {
+  .personhead { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .filterbar { flex-direction: column; align-items: stretch; }
+  .filterbar .years { justify-content: space-between; }
+  .filterbar .btn { align-self: stretch; text-align: center; }
+  .segmented { display: flex; }
+  .segmented label { flex: 1; justify-content: center; }
+}
+.panel .actions { margin-top: var(--s3); }
+.reqform .follow { margin: 0; } /* «Segui le future stagioni» beside the seasons (R18c) */
+.reqform .follow .note { margin: var(--s1) 0 0; }
+/* the button of the following: on, it is lit and says ✓ */
+.followtoggle { display: inline-flex; align-items: center; gap: var(--s2); cursor: pointer; }
+.btn.followtoggle { background: var(--ghost-bg); border-color: var(--ghost-line); } /* like «Nella tua lista» (.btn.act): transparent; the check mark comes before the text when it is on, nothing when it is off */
+@media (hover: hover) { .btn.followtoggle:hover { border-color: var(--text); } }
+.btn.followtoggle.on, .btn.followtoggle.on:hover { color: var(--accent-warm); border-color: var(--accent-warm); }
+.reqform .follow .followacts { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; }
+.choices { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.summary { margin: 0 0 var(--s3); }
+.selectall { margin-left: 1.4rem; }
+/* the form of the seasons on the page of a title (R18c): the seasons to add and «Segui la serie» in two boxes of one style, side by side and as wide
+   as each other from 701 px, together as wide as the panel; one alone as wide as what it says. Under 701 px one under the other, as wide as the column.
+   Then «Richiedi» and the summary in a line, the summary as plain grey words. */
+.reqboxes { display: flex; flex-direction: column; gap: var(--s3); margin: 0 0 var(--s3); }
+.reqboxes > fieldset { margin: 0; min-width: 0; }
+/* the legends of the boxes at one height, a line, with or without the box to tick: the top borders in one line (R20a) */
+.reqboxes > fieldset > legend { display: flex; align-items: center; height: 1.5rem; }
+/* «Quali stagioni vuoi?»: on the left, with no box around it, and the choices under it as wide as the legend */
+.reqform fieldset.seasonsbox { border: 0; padding: 0; }
+.seasonsbox > legend { padding: 0; font-weight: 600; }
+.seasonsbox .selectall, .seasonsbox .seasonlist { margin-left: 0; }
+@media (min-width: 701px) {
+  .reqboxes { flex-direction: row; flex-wrap: wrap; align-items: stretch; max-width: var(--colw); }
+  .reqboxes > fieldset { flex: 1 1 0; min-width: 18rem; } /* one or two boxes, together as wide as the column of the title (R20c); in a column too narrow for two of them (18rem is what the list of the seasons asks, measured) the second goes under the first, whole, not over it (R22a) */
+}
+.reqsend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+#stagioni .summary { margin: 0; padding: 0; border: 0; background: none; color: var(--muted); }
+.reqsend .torrentnote { margin: 0; } /* «Hai già il torrent?» in the line of «Richiedi», after the summary; on a phone it goes to a line of its own (R20d) */
+/* from 701 px the line of «Richiedi» as wide as the column too: a short summary keeps «Hai già il torrent?» beside it, a long one wraps inside (R20i) */
+@media (min-width: 701px) { .reqsend { max-width: var(--colw); } }
+
+/* How many whole posters a row shows, by width (and the .4 of the next one the row adds). */
+@media (min-width: 481px) { .rowwrap { --n: 3; } }
+@media (min-width: 701px) { .rowwrap { --n: 4; } }
+@media (min-width: 900px) { .rowwrap { --n: 5; } }
+@media (min-width: 1150px) { .rowwrap { --n: 6; } }
+@media (min-width: 1350px) { .rowwrap { --n: 7; } }
+@media (min-width: 1550px) { .rowwrap { --n: 8; } }
+@media (min-width: 1750px) { .rowwrap { --n: 9; } }
+@media (min-width: 1950px) { .rowwrap { --n: 10; } }
+/* and on: one more poster for every 190 px, so that a poster stays about 177 px wide and a wider screen shows more of them, not bigger ones */
+@media (min-width: 2140px) { .rowwrap { --n: 11; } }
+@media (min-width: 2330px) { .rowwrap { --n: 12; } }
+@media (min-width: 2520px) { .rowwrap { --n: 13; } }
+@media (min-width: 2710px) { .rowwrap { --n: 14; } }
+@media (min-width: 2900px) { .rowwrap { --n: 15; } }
+@media (min-width: 3090px) { .rowwrap { --n: 16; } }
+@media (min-width: 3280px) { .rowwrap { --n: 17; } }
+@media (min-width: 3470px) { .rowwrap { --n: 18; } }
+@media (min-width: 3660px) { .rowwrap { --n: 19; } }
+@media (min-width: 3850px) { .rowwrap { --n: 20; } }
+@media (min-width: 4040px) { .rowwrap { --n: 21; } }
+
+/* The arrows of a mouse (with a finger only the rows of filters have one: .genrewrap below): they show when the pointer is over the row or the focus is in it. */
+@media (min-width: 701px) and (hover: hover) and (pointer: fine) {
+  .rowarrow {
+    position: absolute; top: calc(50% - var(--s5)); z-index: 5; width: 3rem; height: 3rem; padding: 0;
+    align-items: center; justify-content: center; font-size: 1.75rem; line-height: 1; cursor: pointer;
+    color: var(--accent-ink); background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--ghost-line); border-radius: var(--radius-pill);
+    box-shadow: 0 4px 14px var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .rowarrow:not([hidden]) { display: flex; }
+  .rowwrap:hover .rowarrow:not([hidden]), .rowwrap:focus-within .rowarrow:not([hidden]) { opacity: 1; pointer-events: auto; }
+  .rowarrow:hover { border-color: var(--accent-text); }
+  .rowarrow.prev { left: max(var(--s1), calc(var(--edge) / 2 - 1.5rem)); }
+  .rowarrow.next { right: max(var(--s1), calc(var(--edge) / 2 - 1.5rem)); }
+}
+
+/* releases, torrents, orphans and status */
+/* relative: what is placed inside scrolls with the table, never with the page */
+.tablewrap { position: relative; overflow-x: auto; margin: var(--s3) 0; }
+.releases { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.releases th, .releases td { text-align: left; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); vertical-align: top; }
+.releases thead th { color: var(--muted); font-weight: 600; font-size: .8rem; white-space: nowrap; }
+.releases tbody th { font-weight: 500; min-width: 18rem; max-width: 36rem; overflow-wrap: anywhere; }
+.reltitle { display: block; }
+/* «Leecher» of «Release trovate» (message 483): after «Seeder», the first
+   column to go when the list is narrow, before the table scrolls */
+.relwrap { container: reltable / inline-size; }
+@container reltable (width < 58rem) { .releases :is(th, td).c-leecher { display: none; } }
+/* the link to the page of the release on its indexer, after the name: a small arrow, a tab of its own */
+.rellink { display: inline-block; padding: 0 .2em; font-weight: 400; color: var(--accent-text); text-decoration: none; white-space: nowrap; }
+@media (hover: hover) { .rellink:hover { text-decoration: none; color: var(--text); } }
+.releases form { margin: 0; }
+.failedacts { display: flex; flex-wrap: wrap; gap: var(--s1); margin-bottom: var(--s1); }
+.rel-rejected, .rel-filtered { opacity: .8; }
+.tag { display: inline-block; padding: 0 var(--s2); border-radius: var(--radius-ctl); font-size: .75rem; font-weight: 700; border: 1px solid var(--line); }
+/* the one badge of a row of «Release trovate» (messages 424 and 426): tone-ok green, accepted; tone-maybe yellow, one may want it by hand; tone-no muted red, refused for good; tone-old grey, refused before the codes (message 429): not known */
+.tag.accepted, .tag.tone-ok { background: var(--ok); color: var(--ok-ink); border-color: var(--ok); }
+.tag.warn, .tag.tone-maybe { background: var(--warn); color: var(--warn-ink); border-color: var(--warn); }
+.tag.tone-no { background: var(--no); color: var(--no-ink); border-color: var(--no); }
+.tag.filtered, .tag.tone-old { color: var(--muted); }
+.tag.new { color: var(--accent-warm); border-color: var(--accent-warm); }
+.tag.tone-hand { color: var(--accent-warm); border-color: var(--accent-warm); } /* «a mano», a torrent added by hand (message 488): the exception of the list, in amber like what is chosen, never filled (the fill is --warn, the warnings) */
+.torrentform .field { display: flex; flex-direction: column; gap: var(--s1); margin: var(--s3) 0; color: var(--muted); font-size: .9rem; }
+.torrentform .field.inline { flex-direction: row; align-items: center; gap: var(--s3); margin: var(--s1) 0 var(--s1) 1.7rem; }
+.torrentform input[type="text"].narrow { margin-left: 1.7rem; width: min(16rem, 90%); }
+.orphans { list-style: none; padding: 0; display: grid; gap: var(--s3); }
+.orphan { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3) var(--s4); }
+.orphan p { margin: var(--s1) 0; }
+.oname { font-weight: 600; overflow-wrap: anywhere; }
+.oacts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+.orphan code, .kv code { font-size: .8rem; overflow-wrap: anywhere; }
+/* the page Stato (message 678): the judgment, the numbers, two columns of boxes, the settings folded */
+.sthead { display: flex; align-items: center; gap: var(--s3) var(--s4); margin: var(--s2) 0 var(--s4); }
+.stmark { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: var(--radius-pill); background: var(--ok); color: var(--ok-ink); font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.st-look .stmark { border-radius: var(--radius-sm); } /* another shape too, not the color alone */
+.st-look .stmark, .stbang { background: var(--warn); color: var(--warn-ink); }
+.stwords { flex: 1; min-width: 0; }
+.stwords h1 { margin: 0; }
+.stwords p { margin: 0; color: var(--muted); }
+.sthead .btn { flex: none; }
+.stbox { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--s4); overflow-wrap: anywhere; }
+.stbox h2 { margin: 0 0 var(--s3); font-size: 1.05rem; }
+.stprobs { list-style: none; margin: 0 0 var(--s4); padding: var(--s1) var(--s4); background: var(--surface); border: 1px solid var(--accent-warm); border-radius: var(--radius-sm); }
+.stprobs li { display: flex; align-items: baseline; gap: var(--s3); padding: var(--s2) 0; overflow-wrap: anywhere; }
+.stprobs li + li { border-top: 1px solid var(--line); }
+.stprobs li > span:last-child { min-width: 0; }
+.stbang { flex: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: var(--radius-xs); font-size: .85rem; font-weight: 700; line-height: 1; }
+/* the numbers: as many columns as there are boxes; on a narrow page two, and the last of an odd count as wide as both */
+.stfacts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); margin: 0 0 var(--s4); }
+.stfacts.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* five: in a row where the widest number fits in the widest letters, three and two below */
+.stfacts.n5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.stfacts.n5 > * { grid-column: span 2; }
+.stfacts.n5 > :nth-child(n+4) { grid-column: span 3; }
+@media (min-width: 1188px) { .stfacts.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } .stfacts.n5 > :nth-child(n) { grid-column: auto; } }
+.stfacts.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stfacts.n1 { grid-template-columns: minmax(0, 1fr); }
+.stfact dt, .stnote { color: var(--muted); font-size: .85rem; }
+.stfact dd { margin: 0; }
+.stfact .stnum { font-size: 1.6rem; font-weight: 700; line-height: 1.3; }
+.stbar svg { display: block; width: 100%; height: .5rem; margin: var(--s1) 0 var(--s2); border-radius: var(--radius-xs); background: var(--line); fill: var(--accent-text); }
+.stcols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s4); }
+.stcol { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.stcol > :last-child { flex: 1; } /* the two columns end together */
+/* flex, not a grid: the boxes of the last row share its width and leave no hole */
+.conns { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.conn { flex: 1 1 15rem; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: start; gap: 0 var(--s2); padding: var(--s2) var(--s3); background: var(--surface-2); border: 1px solid transparent; border-radius: var(--radius-sm); }
+.conn .dot { width: .8rem; height: .8rem; border-radius: var(--radius-pill); background: var(--muted); flex: none; }
+.c-ok .dot { background: var(--ok); }
+.c-bad .dot { background: var(--bad); }
+.c-bad .dot { border-radius: 0; } /* a square, and a ring for what is not used: told apart without the color */
+.c-off .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+.c-bad { border-color: var(--bad); }
+.cstate, .cline { color: var(--muted); font-size: .85rem; }
+.c-bad .cstate { color: var(--bad); font-weight: 600; }
+.cline { grid-column: 2 / -1; }
+.stnext { width: 100%; border-collapse: collapse; overflow-wrap: break-word; }
+.stnext th, .stnext td { padding: var(--s2) var(--s3) var(--s2) 0; text-align: left; vertical-align: top; font-weight: 400; }
+.stnext tbody th { width: 52%; } /* the two lists, the one on show and the one folded, with the same columns */
+.stmore summary { width: fit-content; padding: var(--s2) 0; color: var(--muted); cursor: pointer; }
+.stnext tbody tr + tr > * { border-top: 1px solid var(--line); }
+.stnext td:last-child { padding-right: 0; text-align: right; white-space: nowrap; color: var(--muted); }
+.stnext .sub { display: block; }
+.strounds { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; }
+.stround { flex: 1 1 11rem; min-width: 0; padding: var(--s2) var(--s3); background: var(--surface-2); border: 1px solid transparent; border-radius: var(--radius-sm); }
+.stround.st-failed { border-color: var(--bad); }
+.stround.st-failed strong { color: var(--bad); }
+.stround dd { margin: 0; color: var(--muted); font-size: .85rem; }
+.stround .stwhen { color: var(--text); font-size: 1rem; font-weight: 600; }
+.stround dt { color: var(--muted); font-size: .85rem; }
+.stkv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0; }
+.stkv dt { color: var(--muted); }
+.stkv dd { margin: 0; text-align: right; }
+/* a line for each: a value that does not fit beside its name goes whole on the line below, and no word is broken but one longer than the box */
+.strows { grid-template-columns: minmax(0, 1fr); }
+.strows > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s4); }
+.strows dd { flex: 1 1 auto; max-width: 100%; }
+.stbox h3 { margin: var(--s4) 0 var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.stbox .note { margin: var(--s2) 0 0; }
+/* the five groups in a row; one that opens takes the whole width under it */
+.stconf { margin-top: var(--s5); }
+.stgroups { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.stgroup { flex: 1 1 10rem; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.stgroup summary { min-height: var(--ctl-h); padding: .4375rem var(--s3); cursor: pointer; }
+.stgroup summary::before { order: 3; } /* the arrow at the end, after the count */
+.stname { flex: 1; min-width: 0; }
+.stcount { color: var(--muted); }
+.stgroup[open] { flex-basis: 100%; order: 1; }
+.stgroup h3 { display: none; } /* its summary is right above */
+.stgroup .stkv { padding: 0 var(--s4) var(--s4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); column-gap: var(--s6); }
+.stgroup .stkv > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s4); padding: var(--s1) 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.stgroup .stkv dd { flex: 1; overflow-wrap: anywhere; }
+.stgroup code { font-size: .8rem; }
+/* where the content of a details can be styled, the five stay in their row and only what they hold goes under it */
+@supports selector(::details-content) {
+  .stgroup, .stgroup[open] { display: contents; }
+  .stgroup summary { flex: 1 1 10rem; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .stgroup[open] summary { border-color: var(--accent-warm); }
+  .stgroup::details-content { order: 1; flex: 1 1 100%; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .stgroup:not([open])::details-content { display: none; }
+  .stgroup h3 { display: block; margin: 0; padding: var(--s3) var(--s4) var(--s2); }
+}
+/* three columns where there is room for them (message 686): the connections two in a row, the searches with the rounds under them, the program; the player in a strip
+   below. The boxes are the ones of the page in two columns, in the same order: the wrappers go away and each has its place. The three end together, the searches
+   grow. Not sooner than 1500 px: with the wide letters of «Terminale» a name of the connections would be broken, or an hour. */
+@media (min-width: 1500px) {
+  .stcols { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.15fr) minmax(0, .8fr); grid-template-rows: 1fr auto; }
+  .stcol, .stapp { display: contents; }
+  .stcols [aria-labelledby="h-conn"], .stapp > section:first-child { grid-row: 1 / span 2; }
+  .stcols [aria-labelledby="h-next"] { grid-column: 2; grid-row: 1; }
+  .stcols [aria-labelledby="h-rounds"] { grid-column: 2; grid-row: 2; }
+  .stapp > section { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--s4); }
+  .stapp > section:first-child { grid-column: 3; }
+  .stapp > .stplayer { grid-column: 1 / -1; }
+  .stcols .conns .conn { flex-basis: calc((100% - var(--s2)) / 2); }
+  .stnext tr > :not(:last-child) { padding-right: var(--s2); }
+  .stnext td:nth-child(2) { min-width: 6.25rem; } /* «Stagione 10» on a line */
+  .stnext th { min-width: 7.5rem; overflow-wrap: anywhere; } /* a word longer than the column is broken, and does not take the room of the hour */
+  .stplayer h3 { margin: 0 0 var(--s3); padding: 0; border: 0; font-size: 1.05rem; color: inherit; }
+  .stplayer .strows { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2) var(--s5); }
+  .stplayer .strows:not(:has(> :nth-child(4))) { justify-content: flex-start; column-gap: var(--s6); } /* off, it says two or three things: near one another */
+  .stplayer .strows > div { display: block; min-width: 0; }
+  .stplayer .strows dt { font-size: .85rem; }
+  .stplayer .strows dd { text-align: left; }
+}
+@media (min-width: 1500px) and (max-width: 1699px) { html[data-theme="terminale"] .stnext tbody td { font-size: .85rem; } html[data-theme="terminale"] .stnext tbody tr > * { vertical-align: baseline; } } /* wide letters in the narrowest of the three columns: the room goes to the title */
+@media (max-width: 900px) {
+  .stcols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .stfacts, .stfacts:is(.n3, .n5) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .stfacts.n5 > :nth-child(n) { grid-column: auto; }
+  .stfacts > :last-child:nth-child(odd), .stfacts.n5 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .stfacts.n1 { grid-template-columns: minmax(0, 1fr); }
+  .stbox { padding: var(--s3); }
+  .stfact .stnum { font-size: 1.3rem; }
+  .sthead { flex-wrap: wrap; }
+  .sthead .btn { flex: 1 1 100%; }
+  .conn { flex-basis: 100%; }
+  /* a search in two lines: the title, then what is searched and when */
+  .stnext, .stnext tbody { display: block; }
+  .stnext tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: var(--s2) 0; }
+  .stnext tbody tr + tr { border-top: 1px solid var(--line); }
+  .stnext tbody tr > * { padding: 0; border: 0 !important; }
+  .stnext tbody th { grid-column: 1 / -1; width: auto; }
+  .stnext tbody td { font-size: .85rem; }
+}
+.kv { display: grid; grid-template-columns: minmax(12rem, max-content) 1fr; gap: var(--s1) var(--s4); margin: var(--s2) 0 var(--s4); }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.bad { color: var(--bad); }
+h3 { font-size: 1rem; margin: var(--s4) 0 var(--s2); color: var(--muted); }
+@media (max-width: 700px) { .kv { grid-template-columns: 1fr; } .kv dd { margin-bottom: var(--s2); } }
+.providers .offers { color: var(--muted); font-size: .85rem; }
+/* on a phone name and offers side by side; a name that wraps keeps the offers under it, at its left, not at the end of the row (R15) */
+.providers .ptext { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s2); min-width: 0; }
+.providers .pname2 { font-weight: 600; }
+.providers { gap: var(--s3) var(--s5); }
+/* On a computer the name of a service sits above its offers, both beside the
+   logo and within its 36 px; on a phone they stay side by side (R8). */
+@media (min-width: 701px) {
+  .providers li { display: grid; grid-template-columns: auto auto; column-gap: var(--s2); row-gap: 0; line-height: 1.2; }
+  .providers li img { grid-row: 1 / span 2; }
+  .providers .ptext { display: contents; } /* name and offers in the grid of the service, as before R15 */
+  .providers .pname2 { grid-column: 2; align-self: end; }
+  .providers .offers { grid-column: 2; align-self: start; }
+}
+/* From the width where four services with two offers fit in a row, the rows
+   that view.LayOutWhere makes: equal columns, a row of 4 or of 3 (spans of 3
+   or 4 of 12), the first of a row back at the start; a name or offers that do
+   not fit end with «…», the whole text in the title of the service (R8). */
+@media (min-width: 1188px) {
+  .providers { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .providers li { min-width: 0; grid-template-columns: auto minmax(0, 1fr); }
+  .providers li.c4 { grid-column: auto / span 3; }
+  .providers li.c3 { grid-column: auto / span 4; }
+  .providers li.c4.first { grid-column: 1 / span 3; }
+  .providers li.c3.first { grid-column: 1 / span 4; }
+  .providers .pname2, .providers .offers { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.seasonlist { margin: var(--s1) 0 0 1.4rem; }
+.seasonlist > summary { cursor: pointer; color: var(--accent-text); padding: 0; }
+.seasonlist .seasonpick { margin-left: 0; }
+.sname { font-weight: 600; }
+.sdata { color: var(--muted); font-size: .85rem; margin-left: var(--s2); padding-left: var(--s2); border-left: 1px solid var(--line); }
+/* "Title ›": the title and the arrow are one link. The arrow is a little bigger and in the color of the links; with a mouse it moves a little. */
+.rowlink { color: var(--text); }
+.rowlink::after { content: "›"; content: "›" / ""; display: inline-block; margin-left: var(--s2); color: var(--accent-text); font-size: 1.3em; line-height: 1; vertical-align: -.08em; transition: transform .15s ease; }
+@media (hover: hover) { .rowlink:hover { color: var(--accent-text); text-decoration: none; } }
+@media (hover: hover) { .rowlink:hover::after { transform: translateX(4px); } }
+/* Safari and old Chrome: the same thin and quiet scroll bar */
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: var(--scroll-track); }
+*::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: var(--radius-pill); }
+.genres li:has(a) { padding: 0; }
+.genres a { display: flex; align-items: center; align-self: stretch; padding: 0 var(--s3); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); color: var(--text); border-radius: var(--radius-ctl); } /* the whole height of the genre (R18d) */
+@media (hover: hover) { .genres a:hover { background: var(--surface-2); text-decoration: none; } }
+
+/* a confirmation in a window (app.js): the title and the buttons stay, the plan scrolls */
+.asklock { overflow: hidden; }
+.asklock.askgutter { scrollbar-gutter: stable; } /* the page under does not move when its scroll bar goes */
+.askwin { width: min(var(--colw), calc(100vw - 2 * var(--s5))); max-height: min(48rem, calc(100dvh - 2 * var(--s5))); padding: 0; font: 16px/1.5 var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 32px var(--shadow); overflow: hidden; overflow-wrap: anywhere; outline: none; }
+.askwin[open] { display: flex; flex-direction: column; }
+.askwin::backdrop { background: var(--shadow); }
+.askhead, .askfoot { flex: none; display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); }
+.askhead { justify-content: space-between; border-bottom: 1px solid var(--line); }
+.askhead h2 { margin: 0; font-size: 1.125rem; line-height: 1.3; }
+.askhead .asksub { margin: .15rem 0 0; color: var(--muted); font-size: .9rem; }
+.askhead .detailsclose { flex: none; }
+.askhead .detailsclose[disabled] { opacity: .5; cursor: not-allowed; }
+.askbody { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s1) var(--s4); }
+.askfoot { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--line); }
+.askstatus { flex: 1 1 12rem; margin: 0; color: var(--muted); font-size: .9rem; }
+.askbody .planbox { padding: 0; background: none; border: 0; } /* the window is the box */
+.askbody .planbox h2 { font-size: 1rem; color: var(--muted); }
+.askbody .askhidden { display: none; }
+
+/* the trailer window */
+.trailer { width: min(960px, 96vw); padding: var(--s3) var(--s4) var(--s4); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.trailer::backdrop { background: var(--shadow); }
+.trailerhead { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.trailerhead h2 { margin: 0; font-size: 1.05rem; }
+.trailerbox { position: relative; aspect-ratio: 16 / 9; margin: var(--s3) 0; background: var(--bg); border-radius: var(--radius-sm); overflow: hidden; }
+.trailerbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.trailerbox .notice { margin: var(--s4); }
+.trailerplay { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; background: var(--bg); color: var(--text); }
+.trailerplay img { width: 100%; height: 100%; object-fit: cover; opacity: .55; display: block; }
+.playicon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 3.5rem; text-shadow: 0 2px 12px var(--shadow); }
+@media (hover: hover) { .trailerplay:hover .playicon { color: var(--accent-text); } }
+
+/* the star of a card, and the button of the list */
+.cardwrap { position: relative; }
+.mark { display: block; flex: none; width: 1.1em; height: 1.1em; }
+.listmark .mark { width: 1.1rem; height: 1.1rem; }
+.listmarkform { position: absolute; top: var(--s2); right: var(--s2); margin: 0; z-index: 2; }
+/* the + on a poster: a square with the corner of the controls; with a ✓ and the color of the warning when the title is on the list */
+.listmark {
+  position: relative; width: var(--ctl-h); height: var(--ctl-h); padding: 0; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text); background: color-mix(in srgb, var(--bg) 78%, transparent); border: 1px solid var(--line); border-radius: var(--radius-ctl);
+}
+@media (hover: hover) { .listmark:hover { border-color: var(--accent-text); } }
+.listmark.on { color: var(--accent-warm); border-color: var(--accent-warm); }
+
+/* a title of «Continua a guardare»: the poster is the button, with the ▶ in the middle and how much was watched at the bottom; the × is where the + of the other cards is */
+.watchplay { position: relative; display: block; width: 100%; padding: 0; font: inherit; color: var(--text); background: none; border: 0; border-radius: var(--radius); cursor: pointer; }
+.playdisc {
+  position: absolute; top: 50%; left: 50%; width: 2.9rem; height: 2.9rem; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--bg) 78%, transparent); border: 1px solid var(--muted); border-radius: 50%;
+}
+@media (hover: hover) { .watchplay:hover .poster, .watchplay:hover .playdisc { border-color: var(--accent-text); } }
+.watchbar { position: absolute; left: var(--s2); right: var(--s2); bottom: var(--s2); width: calc(100% - 2 * var(--s2)); }
+.watchbar .fill { fill: var(--accent-warm); }
+.watchbar .track { fill: color-mix(in srgb, var(--text) 40%, transparent); }
+
+/* the logos of TMDB and JustWatch: they show when their files are in static/ */
+.attrib { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+.logos { display: flex; justify-content: center; align-items: center; gap: var(--s5); margin-top: var(--s2); }
+.logo { display: block; height: 20px; width: auto; }
+
+/* the buttons of a title: one row, one height, one padding, one radius; only the color tells the main one */
+.titleactions { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s3) 0 var(--s4); }
+.titleactions > form, .titleactions > a { margin: 0; display: flex; }
+.qual { max-width: 100%; font-weight: 600; background-color: transparent; }
+.qual option { color: var(--text); background-color: var(--surface); } /* the open list, where it is drawn by the browser */
+.qual:has(option:not(:first-of-type):checked) { color: var(--accent-warm); border-color: var(--accent-warm); }
+.qualnote { flex-basis: 100%; margin: 0; }
+.qualnote:empty { display: none; }
+/* «Aggiungi alla lista» on a phone is «Lista»: beside «Richiedi» or «Guarda», and where there is neither beside the first menu, which takes what is left of the
+   line. Never alone on one (message 684): the menus are elements of the row also inside their form, and ask for no more than their words. */
+.listbtn .btn > span { display: inline-flex; align-items: center; gap: inherit; }
+.listbtn .btn > .shortname { display: none; }
+@media (max-width: 700px) {
+  .listbtn .btn > .longname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .listbtn .btn > .shortname { display: inline-flex; }
+  .titleactions > .qualform { display: contents; }
+  .titleactions .qual { flex: 1 1 11.5rem; min-width: 0; }
+}
+.btn.act {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); box-sizing: border-box;
+  height: var(--ctl-h); padding: 0 var(--ctl-pad); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font-size: .9375rem; font-weight: 600; line-height: 1; white-space: nowrap;
+  color: var(--text); background: var(--ghost-bg); border: 1px solid var(--ghost-line); border-radius: var(--radius-ctl);
+}
+@media (hover: hover) { .btn.act:hover { text-decoration: none; border-color: var(--text); } }
+.btn.act.primary { color: var(--accent-warm); background: transparent; border-color: var(--accent-warm); }
+@media (hover: hover) { .btn.act.primary:hover:not([disabled]) { background: color-mix(in srgb, var(--accent-warm) 14%, transparent); border-color: var(--accent-warm); } }
+
+/* the home: the hero turns through some titles with a fade (not at all with prefers-reduced-motion: the global rule at the end takes the transitions away). */
+/* The home has the whole width: the hero reaches both edges, and the rows are in a column of their own. */
+main.home { max-width: none; padding: 0; overflow: clip; } /* the space under the rows is the bottom padding of .homebody, so that its veil covers it */
+.hero {
+  position: relative; display: flex; align-items: flex-end;  /* it does not clip: the tail of the picture goes below it */
+  width: 100%; height: var(--hero-h); margin: 0;
+  --text-left: var(--gutter);  /* where the text starts: the shade is measured from here */
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 38%, var(--bg)), var(--bg) 58%, color-mix(in srgb, var(--accent) 16%, var(--surface)));
+}
+/* with the picture the gradient above is not under it: the mask lets it through, and it would end in a step at the bottom of the hero */
+.hero:not(.herofallback) { background: none; }
+.heroslides { position: absolute; inset: 0; }
+.heroslide { position: absolute; inset: 0; display: flex; align-items: flex-end; opacity: 0; transition: opacity .9s ease; }
+.heroslide.on { opacity: 1; }
+/* One picture for the whole page, which scrolls with it (as the backdrop of the title pages): the picture of the slide is taller than the hero and goes on under
+   the rows, dissolving into the color of the page as it goes down (the mask), so there is no second copy to slide over it and no line where it ends. It
+   comes before the shade and under .homebody (z-index 2). The veil is the ::before of .homebody: it starts, at the bottom of the hero, from the same partial page color
+   as the end of the shade of the hero (neither is ever the full color there: two ramps that touch at the full color make a dark line), then it lets the picture come through a little less than the stronger part under the titles of the
+   rows, and it never gets to the full color. main.home clips the part of the picture that goes past the page (clip: no scroll area of its own). */
+.homebody::before {
+  content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: var(--hero-overlap); bottom: 0; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 72%, transparent) 0, color-mix(in srgb, var(--bg) 76%, transparent) 4rem, color-mix(in srgb, var(--bg) 80%, transparent) 36rem, color-mix(in srgb, var(--bg) 86%, transparent) 60rem);
+}
+/* the left shade of the hero goes on under its bottom edge and fades out going down (the same ramp, a mask of the same color as the veil's): without it the left strip would step
+   from the shade of the text to the veil alone at the edge of the hero */
+.homebody::after {
+  content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: var(--hero-overlap); height: 20rem; pointer-events: none;
+  background: linear-gradient(to right, color-mix(in srgb, var(--bg) 80%, transparent) 0%, color-mix(in srgb, var(--bg) 66%, transparent) calc(var(--gutter) + 36rem), transparent calc(var(--gutter) + 58rem));
+  -webkit-mask-image: linear-gradient(to bottom, var(--bg) 0, transparent 100%); mask-image: linear-gradient(to bottom, var(--bg) 0, transparent 100%);
+}
+/* the footer is not positioned, so a fixed layer would be painted over it: it comes up, under the same veil */
+main.home ~ .foot { position: relative; z-index: 2; background: color-mix(in srgb, var(--bg) 86%, transparent); }
+.homebody .sechead h2 { text-shadow: 0 1px 3px var(--hero-text-shadow), 0 0 14px var(--hero-text-shadow); }
+.herobg {
+  position: absolute; top: 0; left: 0; width: 100%; height: auto; min-height: calc(100% + 12rem); object-fit: cover; object-position: 50% 28%;
+  /* a dark color of rest (the surface) until the picture is there (the gradient of .hero is not under it any more); the mask below takes it away at the bottom like the picture */
+  background-color: var(--surface);
+  /* sharp over the hero, then it dissolves into the page color over the tail (only the alpha of a mask counts: any opaque color)
+     (the max() keeps the stops in order, and at least 16rem apart, when the picture is very tall, a wide screen: else the 45% would pass the middle stop, or come too near it, and make a step) */
+  -webkit-mask-image: linear-gradient(to bottom, var(--bg) 0, var(--bg) 45%, color-mix(in srgb, var(--bg) 38%, transparent) max(calc(var(--hero-h) + 4rem), calc(45% + 16rem)), transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--bg) 0, var(--bg) 45%, color-mix(in srgb, var(--bg) 38%, transparent) max(calc(var(--hero-h) + 4rem), calc(45% + 16rem)), transparent 100%);
+}
+/* The picture is at its brightest on the right and at the top. The shade is only where the text is (the left)
+   and where the rows come up (the bottom); the text has its own shadow besides. */
+.heroshade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--bg) 72%, transparent) 0%, color-mix(in srgb, var(--bg) 64%, transparent) 6%, color-mix(in srgb, var(--bg) 34%, transparent) 17%, transparent 38%),
+    linear-gradient(to right, color-mix(in srgb, var(--bg) 80%, transparent) 0%, color-mix(in srgb, var(--bg) 66%, transparent) calc(var(--text-left) + 36rem), transparent calc(var(--text-left) + 58rem));
+}
+/* the text is at the bottom left, above the part that the rows cover */
+.herotext {
+  position: relative; width: 100%;
+  padding: var(--s6) var(--gutter) calc(var(--hero-overlap) + var(--s5)) var(--text-left);
+}
+.herotext > * { max-width: 36rem; }
+.herokicker { margin: 0 0 var(--s1); color: var(--text); font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; text-shadow: 0 1px 3px var(--hero-text-shadow), 0 0 14px var(--hero-text-shadow); }
+.hero h2 { margin: 0 0 var(--s2); font-size: clamp(1.7rem, 3.6vw, 2.8rem); line-height: 1.1; text-shadow: 0 1px 3px var(--hero-text-shadow), 0 0 18px var(--hero-text-shadow); }
+.hero h2 a { color: var(--text); }
+.herosyn { margin: 0 0 var(--s3); max-width: 58ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 3px var(--hero-text-shadow), 0 0 14px var(--hero-text-shadow); }
+.homebody { position: relative; z-index: 2; margin: calc(-1 * var(--hero-overlap)) auto 0; padding: 0 var(--gutter) var(--s6); }
+.allgenres { margin: var(--s5) 0 var(--s2); }
+.hero .titleactions { margin-bottom: 0; }
+
+/* the controls of the hero: pause and one dot for each title (the script shows them). At the top right, on every screen: at the bottom the buttons, the rows and the links of the rows are in the way. */
+.herocontrols {
+  position: absolute; z-index: 3; right: var(--gutter); top: var(--s3);
+  display: flex; align-items: center; gap: 0; height: var(--ctl-h); padding: 0 var(--s2);
+  background: var(--hero-ctl-bg); border-radius: var(--radius-ctl);
+}
+.herocontrols[hidden] { display: none; }
+.herodots { display: flex; align-items: center; height: 100%; list-style: none; margin: 0; padding: 0; }
+.herodots li { display: flex; align-items: center; height: 100%; } /* not a line of text: a line box would put the dots a little high */
+.herodot, .heropause { position: relative; display: block; width: 1.5rem; height: var(--ctl-h); padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer; }
+.herodot::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: .5rem; height: .5rem; transform: translate(-50%, -50%);
+  border-radius: 50%; background: var(--hero-dot); transition: background .3s, transform .3s;
+}
+.herodot[aria-current="true"]::before { background: var(--hero-dot-on); transform: translate(-50%, -50%) scale(1.25); }
+@media (hover: hover) { .herodot:hover::before { background: var(--hero-dot-on); } }
+.heropause { display: inline-flex; align-items: center; justify-content: center; }
+.heropause .i-play, .heropause[aria-pressed="true"] .i-pause { display: none; }
+.heropause[aria-pressed="true"] .i-play { display: block; }
+@media (max-width: 700px) {
+  .hero { --hero-h: clamp(460px, 72vh, 720px); } /* taller, so that the text takes less of it */
+  .herobg { object-position: 50% 12%; } /* the poster: the faces are at the top */
+  /* the text is as wide as the screen: the shade is under all of it, not only at the left */
+  .heroshade {
+    /* what is above the text is the picture as it is; the shade is where the text is and where the rows come up */
+    background: linear-gradient(to top, color-mix(in srgb, var(--bg) 72%, transparent) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 36%, color-mix(in srgb, var(--bg) 72%, transparent) 54%, transparent 66%);
+  }
+  .herotext { padding-bottom: calc(var(--hero-overlap) + var(--s4)); }
+  .homebody::after { display: none; } /* the shade of the phone has no left ramp to go on under the hero, and this one would darken the whole width */
+}
+
+/* a finger needs a target of at least 44 px */
+@media (pointer: coarse) {
+  /* a field and a menu cannot have a pseudo-element: their box gets a transparent border above and below, which takes the finger but not the look
+     (the background stops at the padding, the line is an inset shadow, the corners are the same ones inside): 30 + 2 × 7.2 = 44.4 px */
+  .search input, .orderbar select {
+    box-sizing: border-box; height: calc(var(--ctl-h) + .9rem); margin-block: -.45rem;
+    border: solid transparent; border-width: .45rem 0; background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--line);
+    border-radius: var(--radius-ctl) / calc(var(--radius-ctl) + .45rem);
+  }
+  /* with the focus the border stays transparent (coloured it is a thick halo above and below) and the line goes inside: 2 px, as the border and the ring of a computer (R14) */
+  .search input:focus-visible, .orderbar select:focus-visible { border-color: transparent; box-shadow: inset 0 0 0 2px var(--accent-text); }
+  /* the look stays compact: the finger gets an invisible extension to 44 px or more (30 + 2 × 8.8 = 47.6), up and down only (the sides touch the neighbours').
+     Where buttons wrap onto rows the rows are far enough apart for the extensions not to overlap. */
+  .titleactions { row-gap: var(--s5); }
+  .menu a::after, .tabs a::after, .chip::after, .segbtn::after, .herodot::after, .heropause::after, .btn::after, .gearmenu [role="menuitem"]::after, .listmark::after { content: ""; position: absolute; inset: -.55rem 0; }
+  .tabs a::after { inset: -4px 0; } /* rows 8 px apart, as the buttons: 4 each, so that the areas do not overlap (30 + 8 = 38 px, over the 24 of WCAG 2.2) */
+  .actions .btn::after { inset: -4px 0; } /* buttons that stack 8 px apart: 4 each, so that the areas do not overlap (30 + 8 = 38 px, over the 24 of WCAG 2.2) */
+  .listmark::after { inset: -.55rem; } /* on a corner of a poster it has room on every side */
+}
+
+/* The open list of a menu drawn by us, on the same <select>. Only one with a <button data-labels> in it, which a browser without this look throws away: there
+   the list stays the one of the system. This look makes a menu as wide as the chosen option: the button also holds the words of all of them (data-labels, one
+   per line), never seen, and stays as wide as the longest, a whole number of pixels as the system does. */
+@supports (appearance: base-select) {
+  select:has(> [data-labels]), select:has(> [data-labels])::picker(select) { appearance: base-select; }
+  select:has(> [data-labels]) { display: inline-grid; align-items: center; }
+  select::picker-icon, option::checkmark { display: none; }
+  select > [data-labels] { all: unset; display: grid; overflow: hidden; pointer-events: none; }
+  [data-labels]::after { content: attr(data-labels); width: calc-size(max-content, round(up, size, 1px)); height: 0; overflow: hidden; visibility: hidden; white-space-collapse: preserve-breaks; text-wrap: nowrap; }
+  selectedcontent { min-width: 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
+  /* it opens under the menu from its left edge, over it where there is no room below, and slides to stay on the screen: half the screen is always free on one side */
+  ::picker(select) {
+    box-sizing: border-box; margin: var(--s1) var(--s2) var(--s1) 0; padding: var(--s1); width: max-content; min-width: min(anchor-size(width), 100vw - 2 * var(--s2)); max-width: calc(100vw - 2 * var(--s2)); max-height: min(24rem, 50dvh - 2rem);
+    position-area: block-end span-inline-end; position-try-order: normal; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; overflow: auto; overscroll-behavior: contain;
+    color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 32px var(--shadow); font-size: .9375rem; font-weight: 400;
+  }
+  :has(> [data-labels]) > option {
+    box-sizing: border-box; display: flex; align-items: center; min-height: var(--opt-h); padding: var(--s1) var(--s2); line-height: 1.3; white-space: normal; overflow-wrap: anywhere;
+    color: var(--text); background: transparent; border-radius: calc(var(--radius) - var(--s1)); cursor: pointer;
+  }
+  :has(> [data-labels]) > option:checked { color: var(--accent-warm); font-weight: 600; }
+  :has(> [data-labels]) > option:disabled { color: var(--muted); cursor: default; }
+  :has(> [data-labels]) > option:focus-visible { background: var(--surface-2); outline: 2px solid transparent; outline-offset: -2px; } /* the outline is seen with forced colors only */
+  @media (hover: hover) { :has(> [data-labels]) > option:enabled:hover { background: var(--surface-2); } }
+  @media (pointer: coarse) { :has(> [data-labels]) > option { padding-inline: var(--s3); } }
+}
+
+/* the page "Esplora": a grid of three rows (title, kind and order; the genres; the titles). #esplora-app is what a choice swaps and takes no box of its own. */
+.esplora { display: grid; grid-template-columns: auto auto 1fr; grid-template-areas: "title seg order" "genres genres genres" "results results results"; align-items: center; column-gap: var(--s4); }
+.esplora h1 { grid-area: title; margin: 0; }
+#esplora-app { display: contents; }
+.seg { grid-area: seg; position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; height: var(--ctl-h); padding: 0; overflow: hidden; background: var(--surface); border-radius: var(--radius-ctl); }
+/* the mark under the chosen one slides to the other (nothing moves with prefers-reduced-motion: the rule at the end of this file) */
+.segthumb { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; background: var(--surface-2); transition: transform .2s ease; }
+.seg[data-kind="serie"] .segthumb { transform: translateX(100%); }
+.segbtn { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 4.5rem; padding: 0 var(--s4); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font-size: .9375rem; color: var(--muted); transition: color .2s; }
+@media (hover: hover) { .segbtn:hover { color: var(--text); text-decoration: none; } }
+.segbtn[aria-current="true"] { color: var(--accent-warm); font-weight: 700; }
+.orderbar { grid-area: order; justify-self: end; margin: 0; }
+/* background-color, not the shorthand: it would put the background back under the transparent border of the touch rule above (background-clip) and show a dark slab taller than the menu */
+.orderbar select { background-color: var(--surface); }
+/* what is seen between the rows is the same everywhere: 16 px on a big screen, 12 on a phone (the chips have .45rem of their own above and below) */
+.genrewrap { grid-area: genres; margin-block: calc(var(--s4) - .45rem); min-width: 0; }
+.genrechips { display: flex; gap: var(--s2); list-style: none; margin: 0; padding-block: .45rem; }
+.chip { position: relative; display: inline-flex; align-items: center; height: var(--ctl-h); padding: 0 var(--ctl-pad); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font-size: .9375rem; white-space: nowrap; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-ctl); }
+@media (hover: hover) { .chip:hover { border-color: var(--accent-text); text-decoration: none; } }
+.chip[aria-current="true"] { color: var(--accent-warm); border-color: var(--accent-warm); font-weight: 600; }
+.genrewrap .rowarrow { top: 50%; transform: translateY(-50%); width: 2.2rem; height: 2.2rem; font-size: 1.4rem; }
+/* With a finger the arrow of a row of filters is always seen, at every width (message 684): 44 px at the edge of the screen, with nothing drawn around it. The
+   penumbra ends where the arrow begins: no chip is under it. The script shows it (hidden) and reads --arrow; the rows of posters have none. */
+@media (hover: none), (pointer: coarse) {
+  .genrewrap { --arrow: 44px; }
+  .genrewrap .rowarrow {
+    position: absolute; z-index: 5; width: var(--arrow); height: 44px; padding: 0; align-items: center; justify-content: center;
+    font-size: 0; color: var(--accent-text); background: none; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation;
+  }
+  .genrewrap .rowarrow:not([hidden]) { display: flex; }
+  .genrewrap .rowarrow.prev { left: 0; }
+  .genrewrap .rowarrow.next { right: 0; }
+  .genrewrap .rowarrow::before { content: ""; width: .6rem; height: .6rem; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateX(-.15rem) rotate(45deg); }
+  .genrewrap .rowarrow.prev::before { transform: translateX(.15rem) rotate(-135deg); }
+  .genrewrap .rowarrow:active::before { opacity: .6; }
+  .genrewrap .rowarrow:focus-visible { outline-offset: -3px; }
+  .genrewrap.more-left .genrechips { --ml: transparent; --ml-start: var(--arrow); --ml-end: calc(var(--arrow) + var(--fade)); }
+  .genrewrap.more-right .genrechips { --mr: transparent; --mr-start: calc(100% - var(--arrow) - var(--fade)); --mr-end: calc(100% - var(--arrow)); }
+}
+#risultati { grid-area: results; min-width: 0; }
+@media (max-width: 700px) {
+  /* «Film · Serie» on a row, under it the two menus side by side, half the width each, as high as the chips and on the left */
+  .esplora { grid-template-columns: minmax(0, 1fr); grid-template-areas: "seg" "order" "genres" "results"; row-gap: var(--s3); }
+  .esplora h1 { grid-area: auto; }
+  .seg { justify-self: start; }
+  .orderbar { justify-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .orderbar select { width: 100%; min-width: 0; }
+  .orderbar noscript { grid-column: 1 / -1; }
+  /* the grid has its row-gap here: the genres add only what the chips have of their own (.45rem above and below), taken back, so that
+     every row is s3 from the next (with the margin of the big screen it was twice that under the menus and above the titles) */
+  .genrewrap { margin-block: -.45rem; }
+}
+
+/* the option the arrows are on */
+.suggest-list [aria-selected="true"] a { background: var(--surface-2); outline: 2px solid var(--accent-text); outline-offset: -2px; text-decoration: none; }
+
+
+/* A touch screen: no frame of selection on a tap, no hover that stays on after it, no text selected by a long press on a control.
+   Only controls: the text of a page (the plot, the titles, the descriptions) stays selectable. */
+html { -webkit-tap-highlight-color: transparent; }
+a, button, select, summary, label, input[type="checkbox"], input[type="radio"] { touch-action: manipulation; }
+button, .btn, .chip, .seg, .segbtn, .menu, .menu a, .tabs a, .tabs, .genrechips, .gear, .gearmenu, .rowarrow, .herocontrols, .listmark, .card, .cardlink {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* The feedback of a tap, in place of the frame: a little darker and smaller, only where there is a finger. */
+@media (pointer: coarse) {
+  .btn:active, .chip:active, .segbtn:active, .menu a:active, .tabs a:active, .listmark:active, .gearbtn:active, .herodot:active, .heropause:active, .gearmenu [role="menuitem"]:active { transform: scale(.97); filter: brightness(.88); }
+  .card:active .poster, .cardlink:active .poster { transform: scale(.98); filter: brightness(.88); }
+}
+
+/* ---- Download: a torrent client ---- */
+.linkdown { position: fixed; top: var(--s2); left: 50%; transform: translateX(-50%); z-index: 50; max-width: calc(100% - 2 * var(--gutter)); padding: var(--s2) var(--s4); border-radius: var(--radius-sm); background: var(--bad); color: var(--bad-ink); font-weight: 600; box-shadow: 0 4px 16px var(--shadow); }
+.linkdown[hidden] { display: none; }
+.demobar { margin: 0; padding: var(--s1) var(--gutter); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); font-size: .875rem; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--surface); }
+
+/* Download is a technical page: denser than the others (the touch targets keep their reach with the ::after of the controls).
+   Its spaces are three: --s1 inside a row, --s2 between blocks (the same above and below every line that parts them), --s3 at the sides of a cell. */
+main.dlmain { padding-top: var(--s2); }
+.dl { display: flex; flex-direction: column; gap: var(--s2); padding-bottom: 3.5rem; /* room for the status bar */ }
+.dlpage { padding-bottom: 0; }
+.dlhead { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+.dlhead h1 { margin: 0; }
+.dltools { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+/* the filters: one row that scrolls sideways, as the genres of Esplora; on a wide screen inside the page, on a phone to the edges */
+.dltools .dlfilters { flex: 1 1 auto; min-width: 0; margin-inline: 0; margin-block: 0; }
+/* the row scrolls, so it clips what is outside it: 4 px of room above and below, taken back by the margin, so that the border of a chip is never
+   cut by half a pixel of rounding and the ring of the focus is drawn outside it (R20f) */
+.dltools .dlfilters .genrechips { padding-inline: 0; padding-block: 4px; margin-block: -4px; }
+/* the ✕ of the chip of a request: a thin space before it (the space of the markup goes in a chip, a flex box) (R20f) */
+.reqchip > span[aria-hidden="true"] { margin-left: .2em; }
+.dlfilters .count { margin-left: var(--s2); }
+.dlsearch input { width: 100%; background: var(--surface); }
+.dlsearch { flex: 0 0 18rem; }
+.dlactions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) 0 0; border-top: 1px solid var(--line); }
+.dlselcount { color: var(--muted); font-size: .875rem; margin-right: var(--s2); min-width: 9rem; font-variant-numeric: tabular-nums; }
+.dlunsel { margin-left: auto; }
+.dlunsel ~ .dlcolsreset { margin-left: 0; }
+.dlcolsreset[hidden] { display: none; }
+
+/* The table: fixed columns, so that values that change (speeds, times, states) never move the others; the name takes what is left. */
+.dltablewrap { container: dltable / inline-size; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+/* the head is out of the part that scrolls: the scroll bar starts under it. Both keep the gutter of the bar, so that the columns stay in line;
+   the head follows the body sideways (the script). */
+.dlheadwrap { overflow: hidden; scrollbar-gutter: stable; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.dlbodywrap { overflow: auto; scrollbar-gutter: stable; }
+
+.dltable { width: 100%; min-width: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.dltable th, .dltable td { padding: var(--s1) var(--s3); line-height: 1.3; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.dltable thead th { position: relative; border-bottom: 0; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.dltable thead th a { color: inherit; display: inline-flex; align-items: center; gap: var(--s1); }
+/* the edge of a column, dragged for its width (a double click fits it to what is shown); not on a phone, where there is no head */
+.colgrip { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; touch-action: none; }
+.colgrip::after { content: ""; position: absolute; top: 25%; bottom: 25%; right: 0; width: 1px; background: var(--line); }
+@media (hover: hover) { .colgrip:hover::after { background: var(--accent-text); width: 2px; } }
+.colgrip.drag::after { background: var(--accent-text); width: 2px; }
+/* the names of the columns for a screen reader, in the table of the rows: they give the widths, nothing is seen and they take no height */
+.dltable thead.dlghost th { height: 0; padding-block: 0; border: 0; font-size: 0; line-height: 0; color: transparent; overflow: hidden; }
+.dltable thead th[aria-sort="ascending"] a, .dltable thead th[aria-sort="descending"] a { color: var(--accent-warm); }
+.dltable thead th[aria-sort="ascending"] .arrow::after { content: "▲"; font-size: .65rem; }
+.dltable thead th[aria-sort="descending"] .arrow::after { content: "▼"; font-size: .65rem; }
+.dltable tbody tr { cursor: default; }
+.dltable tbody tr:last-child > * { border-bottom: 0; }
+@media (hover: hover) { .dltable tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); } }
+.dltable tbody tr.sel { background: var(--accent-soft); }
+/* Right: the columns of numbers (the percentage of the bar included). ONE list for the cells, the real head and the detached head, so that a head is
+   always aligned like its values; the arrow of the sort follows. Not listed = left. */
+.dltable :is(th, td):is(.c-dimensione, .c-avanzamento, .c-giu, .c-su, .c-eta, .c-peer, .c-rapporto, .c-aggiunto) { text-align: right; }
+.dltable thead th:is(.c-dimensione, .c-avanzamento, .c-giu, .c-su, .c-eta, .c-peer, .c-rapporto, .c-aggiunto) a { justify-content: flex-end; }
+/* The list with all its columns (from where the compact view ends): title and value in the middle, less the name and the day (message 644). The
+   values stay in a column inside a block in the middle: sizes, speeds and times on their right edge with units of one width, the peers on the
+   bar, the ratio on the comma. The arrow of the sort is out of the flow, in the margin at the right of the title: the title is in the middle
+   like its values, and does not move when the list is sorted by it (message 670). */
+@container dltable (width >= 69.35rem) {
+  .dltable :is(th, td):is(.c-dimensione, .c-stato, .c-giu, .c-su, .c-eta, .c-peer, .c-rapporto), .dltable thead th.c-avanzamento { text-align: center; }
+  .dltable :is(th, td):is(.c-dimensione, .c-stato, .c-giu, .c-su, .c-eta, .c-peer, .c-rapporto), .dltable thead th.c-avanzamento { padding-inline: var(--s1); } /* what is in the middle needs no margin of its own: at their minimum the columns have room for the titles and for 112,5 MiB/s */
+  .dltable thead th:is(.c-dimensione, .c-avanzamento, .c-stato, .c-giu, .c-su, .c-eta, .c-peer, .c-rapporto) a { position: relative; gap: 0; justify-content: center; }
+  .dltable thead th:is(.c-dimensione, .c-avanzamento, .c-stato, .c-giu, .c-su, .c-eta, .c-peer, .c-rapporto) .arrow { position: absolute; left: 100%; margin-left: 2px; }
+  .dltable td.c-stato > .st { display: inline-block; }
+  .dltable td > .sr { left: auto; } /* in its cell */
+  .dltable .dlv { display: block; width: fit-content; min-width: min(var(--block, 0px), 100%); max-width: 100%; margin-inline: auto; overflow: hidden; text-align: right; white-space: pre; }
+  .dltable .dlv:has(> :last-child:empty) { text-align: center; }
+  .dltable :is(.c-dimensione, .c-giu, .c-su) .dlv > :last-child { display: inline-block; min-width: var(--unit); text-align: left; } /* a unit wider than its place, in some font, makes it wider and is not cut */
+  .dltable .c-dimensione { --block: 5.25em; --unit: 2.15em; }
+  .dltable :is(.c-giu, .c-su) { --block: 5.5em; --unit: 2.95em; }
+  .dltable .c-eta { --block: 5.4em; }
+  .dltable :is(.c-peer, .c-rapporto) .dlv { display: flex; width: auto; }
+  .dltable :is(.c-peer, .c-rapporto) .dlv > span { flex: 1 1 0; text-align: right; }
+  .dltable :is(.c-peer, .c-rapporto) .dlv > :last-child { text-align: left; }
+}
+/* the box of the selection: no ellipsis (it drew a dot next to the box when the cell was narrower than the box and its margin) */
+.dltable .c-sel { padding-right: 0; text-overflow: clip; }
+.dltable .c-sel input { margin: 0; }
+/* The widths of the columns. --cmin is the minimum of a column (the widest VALUE it shows, the head is cut with an ellipsis), which never goes under it; --cgrow its part of what is left over the minima
+   (the default; the widths a person chooses are kept as proportions by the script, which also reads these). The width itself is the minimum:
+   what the table has before the script lays it out. The name has no width: it takes what is left. The compact view below starts where the
+   minima of ALL the columns, the box of the selection and the bar of the scroll (1.1rem) no longer fit: keep the two together
+   (TestDownloadCompactStartsWhereTheMinimaEnd). */
+.dltable col.c-sel { width: 2.5rem; }
+.dltable col.c-nome { --cmin: 12rem; --cgrow: 9; }
+.dltable col.c-dimensione { width: 6rem; --cmin: 6rem; --cgrow: 1; }
+.dltable col.c-avanzamento { width: 5rem; --cmin: 5rem; --cgrow: 2; }
+.dltable col.c-stato { width: 6.5rem; --cmin: 6.5rem; --cgrow: 1.5; }
+.dltable col.c-giu { width: 5.75rem; --cmin: 5.75rem; --cgrow: 1; }
+.dltable col.c-su { width: 5.75rem; --cmin: 5.75rem; --cgrow: 1; }
+.dltable col.c-eta { width: 7.25rem; --cmin: 7.25rem; --cgrow: 1; }
+.dltable col.c-peer { width: 5.9rem; --cmin: 5.9rem; --cgrow: .5; }
+.dltable col.c-rapporto { width: 5.1rem; --cmin: 5.1rem; --cgrow: .5; }
+.dltable col.c-aggiunto { width: 6.5rem; --cmin: 6.5rem; --cgrow: 1; }
+/* --cmax is where a column stops growing by default: the widest text it shows, title or value, with 16 px on each side; the rest is for the name
+   (message 670). Read by the script, like the others; a width chosen by hand has no maximum, and the compact view has none. */
+@container dltable (width >= 69.35rem) {
+  .dltablewrap col.c-dimensione { --cmax: 6.6rem; }
+  .dltablewrap col.c-avanzamento { --cmax: 11.25rem; }
+  .dltablewrap col.c-stato { --cmax: 10.5rem; --cgrow: 2.5; } /* its two lines whole before the name takes the rest */
+  .dltablewrap col:is(.c-giu, .c-su) { --cmax: 7.15rem; }
+  .dltablewrap col.c-eta { --cmax: 7.75rem; }
+  .dltablewrap col.c-peer { --cmax: 6.5rem; }
+  .dltablewrap col.c-rapporto { --cmax: 5.65rem; }
+  .dltablewrap col.c-aggiunto { --cmax: 8.45rem; }
+}
+/* The compact view: where the minima of all the columns no longer fit in the box, time, peers, ratio and date go in a grey line under the name
+   (as on a phone, with more) and the five main columns stay. From 900px up only: under it the cards of a phone. The head and the rows both follow. */
+.dltable .dlextra { display: none; }
+.dltable .dlextra > :empty { display: none; }
+@media (min-width: 900px) {
+  @container dltable (width < 69.35rem) {
+    .dltable :is(col, th, td):is(.c-eta, .c-peer, .c-rapporto, .c-aggiunto) { display: none; }
+    .dltable .dlextra { display: flex; flex-wrap: wrap; gap: 0 var(--s3); margin-top: 2px; color: var(--muted); font-size: .78rem; font-weight: 400; line-height: 1.2; }
+    .dltable .dlextra > [data-k="eta"]::before { content: "tempo "; }
+    .dltable .dlextra > [data-k="peers"]::before { content: "semi / peer "; }
+    .dltable .dlextra > [data-k="ratio"]::before { content: "rapporto "; }
+    .dltable .dlextra > [data-k="added"]::before { content: "aggiunto "; }
+  }
+}
+.dltable .c-nome { font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
+/* the state and its second line ("in semina fino al minimo") go to a new line inside the column, never cut (message 477) */
+.dltable td.c-stato { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+.dltable .c-line, .dltable .c-go { display: none; }
+.dltable .dlname { color: var(--text); }
+.dlnote { display: block; color: var(--muted); font-weight: 400; font-size: .78rem; line-height: 1.2; }
+.dlnote:empty { display: none; }
+/* the bars of Download (list, cards, files, pieces) are 1em of the text of their cell high, centered on the text beside them */
+/* the bar takes the column less the room of the percentage: a wider column is a wider bar */
+.c-avanzamento .pw { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.c-avanzamento .bar { display: block; flex: 1 1 auto; min-width: 1rem; width: auto; font-size: inherit; height: 1em; border-radius: var(--radius-bar); }
+.c-avanzamento .prog { flex: none; min-width: 3.4rem; text-align: right; }
+/* The list of a wide screen. Under 80rem of list (a split screen): the percentage on top, centered, the bar under it as wide as the column
+   (the names take several lines already). From 80rem (a whole screen): bar and percentage on one line, as in the panel, with the column
+   at least 7.5rem; downloads.js marks the page (data-avline) so that the files and the peers of the panel follow the list. */
+@media (min-width: 900px) {
+  .dltable .c-avanzamento .pw { flex-direction: column-reverse; align-items: stretch; gap: 2px; }
+  .dltable .c-avanzamento .bar { flex: none; width: 100%; }
+  .dltable .c-avanzamento .prog { min-width: 0; text-align: center; }
+  @container dltable (width >= 80rem) {
+    .dltablewrap col.c-avanzamento { width: 7.5rem; --cmin: 7.5rem; } /* the minimum of the whole screen (the base one above: the compact view) */
+    .dltable .c-avanzamento .pw { flex-direction: row; align-items: center; gap: var(--s2); }
+    .dltable .c-avanzamento .bar { flex: 1 1 auto; width: auto; }
+    .dltable .c-avanzamento .prog { min-width: 3.4rem; text-align: right; }
+  }
+}
+.st { font-weight: 600; }
+.st-dl .st, .st.st-dl, .st-meta .st, .st.st-meta, .st-check .st, .st.st-check { color: var(--accent-text); }
+.st-seed .st, .st.st-seed, .st-done .st, .st.st-done { color: var(--ok-text); }
+.st-queue .st, .st.st-queue, .st-pause .st, .st.st-pause { color: var(--muted); }
+.st-stall .st, .st.st-stall { color: var(--text); }
+.st-err .st, .st.st-err { color: var(--bad); }
+.st-seed .fill, .st-done .fill { fill: var(--ok); }
+.st-pause .fill, .st-queue .fill { fill: var(--muted); }
+.st-err .fill { fill: var(--bad); }
+.st-stall .fill { fill: var(--muted); }
+
+.dlstatus { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); padding: var(--s2) var(--gutter) calc(var(--s2) + env(safe-area-inset-bottom, 0px)); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; background: var(--surface); border-top: 1px solid var(--line); }
+.dlstatus b { color: var(--text); font-weight: 600; }
+.dlstatus .sv b { display: inline-block; min-width: 5.2rem; }
+/* three groups (speed and disk, load, network): one row on a wide
+   screen, where they do not count; a row each on a phone */
+.dlstatus .dlline, .dlstatus .dlspeeds { display: contents; }
+.dlstatus .free { order: 9; margin-left: auto; }
+.dlstatus:has(.dlnet:not([hidden])) .free { margin-left: 0; }
+.dlstatus .free[hidden] { display: none; }
+.dlstatus .dlbreak { display: none; }
+.dlload .piece { white-space: nowrap; }
+.dlload .piece + .piece::before { content: "· "; }
+/* on the right: the totals of all time and two lamps, green or grey (never red: a grey one is not an error), explained on hover, focus or tap */
+.dlnet .alltime { margin-left: auto; }
+.dlnet[hidden] { display: none; }
+.lamp { position: relative; display: inline-flex; align-items: center; gap: var(--s1); cursor: default; }
+.lamp .dot { display: inline-block; width: .55rem; height: .55rem; border-radius: var(--radius-pill); background: var(--muted); }
+.lamp.on .dot { background: var(--ok); }
+.lamp .tip { display: none; position: absolute; bottom: calc(100% + var(--s2)); right: 0; z-index: 22; width: min(20rem, 80vw); padding: var(--s2) var(--s3); color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: 0 4px 16px var(--shadow); white-space: normal; }
+.lamp:focus-visible .tip, .lamp.open .tip { display: block; }
+@media (hover: hover) { .lamp:hover .tip { display: block; } }
+/* the brake is "on": amber words and frame, never a fill (red is for errors and warnings) */
+.brake[hidden] { display: none; }
+.brake { position: relative; }
+.brake summary { list-style: none; cursor: pointer; color: var(--accent-warm); font-weight: 600; padding: 0 var(--s2); border: 1px solid var(--accent-warm); border-radius: var(--radius-ctl); }
+.brake summary::-webkit-details-marker { display: none; }
+.brake p { position: absolute; bottom: calc(100% + var(--s2)); left: 0; width: min(22rem, 80vw); margin: 0; padding: var(--s2) var(--s3); color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: 0 4px 16px var(--shadow); }
+
+/* the detail: one row on a wide screen, the name and its state on the left, the buttons on the right */
+/* the panel has the text of the table: the same size and the same line height everywhere in it */
+.dldetail { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: var(--s2) var(--s3); }
+.dlpanel { font-size: .875rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.dldetail[hidden] { display: none; }
+/* the head: name and state on the left, the bar of the pieces in the middle, the buttons on the right */
+.dlpanelhead { display: flex; align-items: center; gap: var(--s2) var(--s3); }
+.dlpaneltitle { flex: 0 1 auto; min-width: 12rem; max-width: 40%; }
+.dlpanelhead h2 { margin: 0; font-size: 1em; line-height: inherit; font-weight: 600; overflow-wrap: anywhere; }
+.dlpanelstate { margin: 0; }
+.pieces { display: block; flex: 1 1 8rem; min-width: 6rem; font-size: inherit; height: 1em; border-radius: var(--radius-bar); overflow: hidden; }
+.pieces .track { fill: var(--surface-2); }
+.pieces .done { fill: var(--ok); }
+.pieces .part { fill: var(--ok); }
+/* a partial stretch: green over the track, more intense the more of its pieces are complete (eighths) */
+.pieces .l1 { fill-opacity: .25; }
+.pieces .l2 { fill-opacity: .34; }
+.pieces .l3 { fill-opacity: .44; }
+.pieces .l4 { fill-opacity: .54; }
+.pieces .l5 { fill-opacity: .65; }
+.pieces .l6 { fill-opacity: .77; }
+.pieces .l7 { fill-opacity: .88; }
+.dlpanelstate .sub { color: var(--muted); }
+.dlpanelacts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.dltabs { margin: var(--s2) 0; gap: var(--s2); }
+.dltabs a { font-size: inherit; }
+.dlpanelbody { max-height: 22rem; overflow: auto; }
+.dlpage .dlpanelbody { max-height: none; }
+.dlpanel .kv { grid-template-columns: minmax(10rem, max-content) minmax(0, 1fr); gap: 0 var(--s3); margin: 0; }
+.dlpanel .kv dt, .dlpanel .kv dd { margin: 0; padding: var(--s1) 0; border-bottom: 1px solid var(--line); }
+.dlpanel .note, .dlpanel .empty { font-size: inherit; margin: var(--s1) 0; }
+.dlpanel .empty { text-align: left; padding: var(--s1) 0; }
+.dltabrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s2) 0; }
+.dltabrow .dltabs { margin: 0; }
+.dltabrow .dllinks { margin-left: auto; }
+.dlpage .dlclose { display: none; } /* the page has «← Download» */
+.dlresize { display: none; }
+/* A wide screen: the list and the detail are two equal boxes, the detail fixed at the bottom over the status bar, as in qBittorrent.
+   The list above scrolls by itself and reaches the panel (the script gives it the height that is left), the page does not scroll:
+   opening a torrent or a new order moves nothing. The edge of the panel is dragged for the height; low enough, it keeps only its head. */
+@media (min-width: 900px) {
+  html.dlfixed, html.dlfixed body { overflow: hidden; }
+  .dl:not(.dlpage) { --dl-edge: var(--gutter); padding-bottom: 0; }
+  html.dlfixed .foot { display: none; } /* the page does not scroll and has nothing of TMDB: the attribution stays on the others */
+  .dl:not(.dlpage) .dlbodywrap { max-height: var(--dl-list-h, none); } /* as high as its rows, up to the room left */
+  .dl:not(.dlpage) > .dldetail { position: fixed; left: var(--dl-edge); right: var(--dl-edge); bottom: calc(var(--dl-status-h, 2.5rem) + var(--s2)); z-index: 19; height: var(--dl-panel-h, 40vh); display: flex; flex-direction: column; padding: 0 var(--s4) var(--s2); }
+  .dl:not(.dlpage) > .dldetail[hidden] { display: none; }
+  .dl:not(.dlpage) > .dldetail.collapsed { height: auto; }
+  .dl:not(.dlpage) > .dldetail.collapsed .dltabrow, .dl:not(.dlpage) > .dldetail.collapsed .dlpanelbody { display: none; }
+  .dl:not(.dlpage) .dlresize { display: block; flex: none; height: 10px; margin: 0 calc(-1 * var(--s4)) var(--s1); cursor: ns-resize; touch-action: none; position: relative; }
+  .dl:not(.dlpage) .dlresize::after { content: ""; position: absolute; left: 50%; top: 4px; width: 3rem; height: 3px; margin-left: -1.5rem; border-radius: var(--radius-pill); background: var(--line); }
+  .dl:not(.dlpage) .dlresize:focus-visible::after, .dl:not(.dlpage) .dlresize.drag::after { background: var(--accent-text); }
+  .dl:not(.dlpage) .dldetailin { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .dl:not(.dlpage) .dlpanel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .dl:not(.dlpage) .dlpanelbody { flex: 1; min-height: 0; max-height: none; overflow: auto; }
+}
+/* the tables of the detail: as wide as what they hold, on the left */
+.dlfiles { width: auto; max-width: 100%; border-collapse: collapse; font-size: inherit; }
+.dlfiles th, .dlfiles td { text-align: left; padding: var(--s1) var(--s3); border-bottom: 1px solid var(--line); }
+.dlfiles th:first-child { padding-left: 0; }
+.dlfiles thead th { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.dlfiles tbody th { font-weight: 400; overflow-wrap: anywhere; }
+.dlfiles td { white-space: nowrap; }
+.dlfiles .c-avanzamento .pw { width: 9rem; }
+.dlfiles :is(col, th, td):is(.c-fatto, .c-restante, .c-origine, .c-rete, .c-ricevuti, .c-inviati) { display: none; }
+/* The files of a wide screen: the table of the panel is as wide as the panel, Dimensione and Avanzamento as wide as the same columns of the
+   list above (the script writes their widths on the box of the page, --dl-w-*; the minima of the list when there is no list), the name
+   takes the rest. In a wide panel (dlpanel, from 80rem) Scaricato and Restante too. Under 900px the table of before. */
+@media (min-width: 900px) {
+  .dlpanelbody { container: dlpanel / inline-size; }
+  .dlfilestab { width: 100%; max-width: none; table-layout: fixed; }
+  .dlfilestab col.c-dimensione { width: var(--dl-w-dimensione, 6rem); }
+  /* Avanzamento of the files and the peers on one line: the bar as wide as the bar of the list (its column less the padding), the
+     percentage after it (--pw-prog: the gap and the room of .prog); the column as wide as the one of the list plus that room */
+  .dlfilestab, .dlpeerstab { --pw-av: var(--dl-w-avanzamento, 5rem); --pw-prog: 3.9rem; }
+  :is(.dlfilestab, .dlpeerstab) .c-avanzamento .bar { flex: none; width: calc(var(--pw-av) - 2 * var(--s3)); }
+  /* the list on one line (data-avline, from downloads.js): the column as wide as the one of the list and the bar as wide as its bar,
+     the column less the padding, the gap and the room of the percentage (a part of the room left over, --pw-extra, stays after it) */
+  [data-avline] :is(.dlfilestab, .dlpeerstab) { --pw-prog: 0px; }
+  [data-avline] :is(.dlfilestab, .dlpeerstab) .c-avanzamento .bar { width: calc(var(--pw-av) - 2 * var(--s3) - var(--s2) - 3.4rem); }
+  .dlfilestab col.c-avanzamento { width: calc(var(--pw-av) + var(--pw-prog)); }
+  .dlfilestab col:is(.c-fatto, .c-restante) { width: 6rem; }
+  .dlfilestab :is(th, td):not(:first-child) { text-align: right; }
+  .dlfilestab tbody th { overflow-wrap: anywhere; }
+  .dlfilestab td { overflow: hidden; text-overflow: ellipsis; }
+  .dlfilestab .c-avanzamento .pw { width: auto; }
+  /* The peers: every column as wide as what it shows, the table as wide as its columns. Avanzamento as above; ↓ and ↑ the same width;
+     Origine, Rete, Ricevuti and Inviati measured on their widest value. Without the script the widths written here, and the columns in more
+     from a panel of 80rem. With it (downloads.js, fitPeers, data-fit on the table): Indirizzo and Client from what they hold (--pw-indirizzo,
+     --pw-client, inside the minima and the caps of the script; a long client ends with an ellipsis and has its whole name in the title);
+     with the list above, Avanzamento starts where the one of the list starts (the client widened or narrowed for that, never under what it
+     holds up to the usual names); the columns in more where they fit, by priority (data-fit names them); the room left over in equal parts
+     to the columns shown (--pw-extra), so that the table (--pw-width) fills the panel. No column passes the panel. */
+  .dlpeerstab { --pw-rate: 6.25rem; --pw-origine: 11rem; --pw-rete: 3.5rem; --pw-bytes: 6.25rem;
+    width: calc(var(--pw-indirizzo, 11rem) + var(--pw-client, 10rem) + var(--pw-av) + var(--pw-prog) + 2 * var(--pw-rate));
+    max-width: none; table-layout: fixed; }
+  .dlpeerstab col.c-indirizzo { width: var(--pw-indirizzo, 11rem); }
+  .dlpeerstab col.c-client { width: var(--pw-client, 10rem); }
+  .dlpeerstab col.c-avanzamento { width: calc(var(--pw-av) + var(--pw-prog)); }
+  .dlpeerstab col:is(.c-giu, .c-su) { width: var(--pw-rate); }
+  .dlpeerstab col.c-origine { width: var(--pw-origine); }
+  .dlpeerstab col.c-rete { width: var(--pw-rete); }
+  .dlpeerstab col:is(.c-ricevuti, .c-inviati) { width: var(--pw-bytes); }
+  .dlpeerstab :is(th, td) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dlpeerstab :is(th, td):nth-child(n+3):not(.c-origine, .c-rete) { text-align: right; }
+  .dlpeerstab .c-avanzamento .pw { width: auto; }
+  @container dlpanel (width >= 80rem) {
+    .dlfilestab :is(col, th, td):is(.c-fatto, .c-restante) { display: revert; }
+    .dlpeerstab :is(col, th, td):is(.c-origine, .c-rete, .c-ricevuti, .c-inviati) { display: revert; }
+    .dlpeerstab { width: calc(var(--pw-indirizzo, 11rem) + var(--pw-client, 10rem) + var(--pw-av) + var(--pw-prog) + 2 * var(--pw-rate)
+      + var(--pw-origine) + var(--pw-rete) + 2 * var(--pw-bytes)); }
+  }
+  /* With the script: the columns in more that data-fit names, the width it gives, the part of the room on each of the nine columns */
+  .dlpeerstab[data-fit] { width: var(--pw-width); }
+  .dlpeerstab[data-fit] :is(col, th, td):is(.c-origine, .c-rete, .c-ricevuti, .c-inviati) { display: none; }
+  .dlpeerstab[data-fit~="origine"] :is(col, th, td).c-origine, .dlpeerstab[data-fit~="rete"] :is(col, th, td).c-rete,
+  .dlpeerstab[data-fit~="ricevuti"] :is(col, th, td).c-ricevuti, .dlpeerstab[data-fit~="inviati"] :is(col, th, td).c-inviati { display: revert; }
+  .dlpeerstab[data-fit] col.c-indirizzo { width: calc(var(--pw-indirizzo, 11rem) + var(--pw-extra, 0px)); }
+  .dlpeerstab[data-fit] col.c-client { width: calc(var(--pw-client, 10rem) + var(--pw-extra, 0px)); }
+  .dlpeerstab[data-fit] col.c-avanzamento { width: calc(var(--pw-av) + var(--pw-prog) + var(--pw-extra, 0px)); }
+  .dlpeerstab[data-fit] col:is(.c-giu, .c-su) { width: calc(var(--pw-rate) + var(--pw-extra, 0px)); }
+  .dlpeerstab[data-fit] col.c-origine { width: calc(var(--pw-origine) + var(--pw-extra, 0px)); }
+  .dlpeerstab[data-fit] col.c-rete { width: calc(var(--pw-rete) + var(--pw-extra, 0px)); }
+  .dlpeerstab[data-fit] col:is(.c-ricevuti, .c-inviati) { width: calc(var(--pw-bytes) + var(--pw-extra, 0px)); }
+}
+.dlfiles .skipped { color: var(--muted); }
+.dltrackers { margin: 0; padding-left: var(--s3); overflow-wrap: anywhere; }
+.dltrackers li { padding: var(--s1) 0; border-bottom: 1px solid var(--line); }
+.dllinks { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.dlchoice { border: 0; padding: 0; margin: var(--s3) 0; }
+.dlchoice legend { font-weight: 600; margin-bottom: var(--s1); }
+.warnchk { color: var(--bad); font-weight: 600; margin: var(--s3) 0; }
+
+/* a phone: every torrent a card; a tap opens its page, the box or a long press selects it */
+@media (max-width: 899px) {
+  .dltools { flex-direction: column; align-items: stretch; gap: var(--s2); }
+  .dltools .dlfilters { margin-inline: calc(-1 * var(--edge)); }
+  .dltools .dlfilters .genrechips { padding-inline: var(--edge); }
+  .dlsearch { flex: none; }
+  .dltablewrap { border: 0; background: transparent; overflow: visible; }
+  .dlheadwrap { display: none; }
+  .dlbodywrap { overflow: visible; }
+  .dltable { min-width: 0; table-layout: auto; }
+  .dltable, .dltable tbody { display: block; }
+  .dltable thead { display: none; }
+  .dltable tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "sel name go" "sel bar go" "sel state go" "sel line go"; gap: 2px var(--s3); padding: var(--s2) var(--s3); margin-bottom: .375rem; cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .dltable tbody tr.sel { background: var(--accent-soft); border-color: var(--accent-text); }
+  .dltable tbody tr > * { border: 0; padding: 0; white-space: normal; text-align: left; overflow: visible; }
+  .dltable .c-sel { grid-area: sel; width: auto; padding-top: .1rem; }
+  .dltable .c-sel input { width: 1.25rem; height: 1.25rem; margin: 0; }
+  .dltable .c-nome { grid-area: name; }
+  .dltable .c-avanzamento { grid-area: bar; width: auto; }
+  .dltable .c-stato { grid-area: state; width: auto; }
+  .dltable .c-stato .dlnote { display: inline; margin-left: var(--s2); }
+  .dltable .c-stato .dlnote:empty { display: none; }
+  .dltable .c-line { grid-area: line; display: block; color: var(--muted); font-size: .8rem; }
+  .dltable .c-go { grid-area: go; display: block; align-self: center; font-size: 1.5rem; line-height: 1; color: var(--muted); }
+  .dltable .c-dimensione, .dltable .c-giu, .dltable .c-su, .dltable .c-eta, .dltable .c-peer, .dltable .c-rapporto, .dltable .c-aggiunto { display: none; }
+  /* the actions only with a selection, at the bottom in place of the status bar */
+  .dl { padding-bottom: max(5rem, calc(var(--dl-bar-h, 20rem) + var(--s3))); } /* --dl-bar-h: the bar as it is now (downloads.js); without JavaScript room for the open one */
+  .dlactions { display: none; }
+  .dl.has-sel .dlactions { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; margin: 0; padding: var(--s2) var(--gutter) calc(var(--s2) + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
+  .dl.has-sel .dlstatus { display: none; }
+  .dlselcount { min-width: 0; }
+  .dlstatus { flex-direction: column; align-items: stretch; gap: var(--s1); }
+  .dlstatus .dlline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); min-width: 0; }
+  .dlstatus .dlnet[hidden] { display: none; }
+  .dlstatus .sv b { min-width: 4.6rem; }
+  .dlstatus .free, .dlstatus:has(.dlnet:not([hidden])) .free { order: 0; margin-left: auto; }
+  .dlnet .alltime { margin-left: 0; }
+  /* the detail: the buttons in one row of equal ones, the tabs a control of four segments, the general one line for each item */
+  .dlpanelhead { flex-direction: column; align-items: stretch; }
+  .dlpaneltitle { flex: none; max-width: none; min-width: 0; }
+  .pieces { flex: none; width: 100%; min-width: 0; }
+  .dlpanelacts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .dlpanelacts .btn { justify-content: center; width: 100%; padding-inline: var(--s1); }
+  .dltabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-ctl); }
+  .dltabs a { justify-content: center; padding: 0 var(--s1); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font-size: .875rem; border: 0; border-radius: 0; }
+  .dltabs a + a { border-left: 1px solid var(--line); }
+  .dltabs a[aria-current="page"] { background: var(--surface-2); border-color: var(--line); }
+  .dltabs .count { margin-left: .3rem; padding: 0 .3rem; min-width: 0; font-size: .7rem; }
+  .dlpanel .kv { grid-template-columns: auto minmax(0, 1fr); }
+  .dltabrow .dltabs { flex: 1 1 100%; }
+  .dltabrow .dllinks { margin-left: 0; }
+  .dlcolsreset { display: none; }
+  .dlpanel .kv dd { text-align: right; }
+}
+
+/* ---- Settings: a technical page, a compact table with one row for each setting ---- */
+.setsec { margin: var(--s3) 0 0; } /* every box of the page, «Solo dall'ambiente» too, at the same width */
+.setsec h2 { margin: 0 0 var(--s1); font-size: 1.05rem; }
+.settable { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: .875rem; line-height: 1.3; }
+.setrow { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(15rem, 20rem) minmax(0, 1fr); gap: var(--s1) var(--s3); align-items: start; padding: var(--s1) var(--s3); border-bottom: 1px solid var(--line); }
+.setrow:last-child { border-bottom: 0; }
+.setrow.haserr { box-shadow: inset 3px 0 0 var(--bad); }
+.setname label, .setlabel { display: block; font-weight: 600; }
+.setpair { display: inline-flex; align-items: center; gap: var(--s2); }
+.setpair label { color: var(--muted); }
+.setkey { display: block; margin-top: 2px; font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
+.setinput { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+.setinput select { padding-left: var(--s2); font-size: inherit; }
+.setinput input { padding: 0 var(--s2); padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); font-size: inherit; }
+.setinput input { width: 7rem; font-variant-numeric: tabular-nums; }
+.setinput input.wide { width: 16rem; max-width: 100%; }
+.setinput input[aria-invalid="true"] { border-color: var(--bad); }
+.tag.live { color: var(--ok-text); border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+.tag.restart { color: var(--muted); }
+.unit { color: var(--muted); }
+.sethint { margin: 2px 0 0; color: var(--muted); font-size: .78rem; }
+.seterr { color: var(--bad); margin: var(--s1) 0 0; font-weight: 600; }
+.sethelp { margin: 0; }
+.setmeta { margin: 2px 0 0; color: var(--muted); font-size: .78rem; }
+.ratebox { overflow-x: auto; }
+.ratetab { margin: var(--s1) 0; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.ratetab caption { text-align: left; color: var(--muted); font-size: .78rem; }
+.ratetab th, .ratetab td { padding: 2px var(--s2); text-align: right; white-space: nowrap; }
+.ratetab thead th { font-weight: 400; color: var(--muted); }
+.ratetab thead th[colspan] { text-align: center; font-weight: 600; color: var(--text); }
+.ratetab tbody tr { border-top: 1px solid var(--line); }
+.ratetab tbody th { padding-left: 0; text-align: left; }
+.ratetab .rategib { color: var(--accent-warm); }
+.setsub { margin: 0 0 var(--s1); color: var(--muted); font-size: .875rem; }
+.setvar { font-size: .8rem; overflow-wrap: anywhere; }
+.setro { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.setreset { margin-left: var(--s2); color: var(--accent-text); cursor: pointer; white-space: nowrap; }
+.setreset input { margin: 0 var(--s1) 0 0; vertical-align: middle; }
+@media (max-width: 340px) { .setreset { white-space: normal; } }
+.resetnote { color: var(--accent-warm); }
+.setinput :disabled { opacity: .7; }
+/* «Cambia porta»: an icon alone, square; while it searches it turns and cannot be pressed, but keeps the focus */
+.newport { flex: none; width: var(--ctl-h); padding: 0; }
+.newport[aria-disabled="true"] { opacity: .6; cursor: progress; }
+.newport[aria-disabled="true"] .mark { animation: newport 1.2s linear infinite; }
+@keyframes newport { to { transform: rotate(360deg); } }
+@media (pointer: coarse) { .newport::after { inset: -.55rem -.45rem; } }
+.portsaid { margin-top: var(--s2); color: var(--text); } /* clear of the ring of the button */
+.portsaid:empty { margin: 0; }
+.setsave { position: sticky; bottom: 0; padding: var(--s2) 0; background: var(--bg); display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; }
+/* a phone: each row in a column */
+@media (max-width: 899px) {
+  .setrow { grid-template-columns: minmax(0, 1fr); }
+  .ratetab :is(th, td) { padding-inline: 5px; }
+  .ratetab tbody th { padding-left: 0; }
+}
+.notice.ok { border-color: var(--ok); color: var(--ok-text); }
+/* the restart: after a save, and always at the end of the page; the button on the right of the words, under them where there is no room */
+.savednow, .restartbox { display: flex; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.savednow { padding-block: var(--s2); }
+.savednow p, .restartbox div { min-width: 0; overflow-wrap: anywhere; }
+.savednow .btn, .restartbox .btn { flex: none; }
+.restartbox { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.restartbox p { margin: 0; color: var(--muted); }
+.restartbox .seterr { color: var(--bad); }
+.restartplan { margin: 0 0 var(--s4); }
+.askbody .restartplan { margin: var(--s2) 0; }
+.askfoot:empty { display: none; }
+.restartsaid + .btn { margin-bottom: var(--s3); }
+@media (max-width: 480px) { .savednow, .restartbox { flex-direction: column; align-items: stretch; text-align: left; } .savednow .btn, .restartbox .btn { text-align: center; } }
+
+/* «Chiave e cartelle» in the settings, and the page of the first start (message 687): setup.js */
+.setinput.setpath input { flex: 1 1 9rem; width: auto; min-width: 0; font-variant-numeric: normal; }
+.setinput.setpath .btn { font-size: inherit; }
+.setctl .said, .setdirs .said { margin: 2px 0 0; font-size: .8125rem; }
+.setctl .said + .btn { margin-top: var(--s1); }
+.setdirs:not(:empty) { padding: var(--s1) var(--s3) var(--s2); border-top: 1px solid var(--line); }
+.settable > .setrow:has(+ .setdirs) { border-bottom: 0; }
+.setunder { margin: var(--s1) 0 0; }
+.said { margin: 0; color: var(--muted); font-size: .9375rem; overflow-wrap: anywhere; }
+.said.bad { color: var(--bad); }
+.said:empty { display: none; }
+main.welcome { max-width: calc(45rem + 2 * var(--gutter)); margin-inline: auto; overflow-wrap: anywhere; }
+.welcome .lead { margin-bottom: var(--s5); }
+.wbox { margin: 0 0 var(--s4); padding: 1.125rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.wbox h2 { margin: 0 0 var(--s1); font-size: 1.05rem; }
+.wbox .note { margin: 0 0 var(--s4); }
+.wbox .note a { text-decoration: underline; } /* in Blu notte its colour is nearly that of the words around */
+.wkey, .wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) .625rem; }
+.wrow { grid-template-columns: 9rem minmax(0, 1fr) auto; margin: 0 0 .625rem; }
+.wrow select { grid-column: 2 / -1; width: 100%; }
+.wrow .btn { grid-column: 3; }
+.wrow :is(.wunder, .whelp) { grid-column: 2 / -1; }
+.wrow .whelp { margin: 0; }
+.wrow .wunder:not(:has(.said:not(:empty), .btn:not([hidden]))) { display: none; }
+.wunder .btn { margin-top: var(--s1); }
+.wbox > :last-child { margin-bottom: 0; }
+/* the fields higher than the buttons, as in the drawing: there are few, and a phone zooms on letters under 16 px */
+.wbox :is(input, select) { height: var(--field-h); padding-inline: .875rem; font-size: 1rem; background-color: var(--surface-2); }
+.wbox select { padding-right: 1.75rem; }
+.wbox [aria-invalid="true"], .setpath [aria-invalid="true"] { border-color: var(--bad); }
+.wkey ~ .said { margin-top: var(--s3); }
+.wbox [data-dirs] { display: grid; gap: var(--s1); }
+.wbox [data-dirs]:empty { display: none; }
+.wend { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.wend .note { margin: 0; min-width: 0; }
+.wend .btn { flex: none; }
+@media (max-width: 600px) {
+  .wrow { grid-template-columns: minmax(0, 1fr) auto; }
+  .wrow label { grid-column: 1 / -1; }
+  .wrow .btn { grid-column: 2; }
+  .wrow :is(select, .wunder, .whelp) { grid-column: 1 / -1; }
+  .wunder .btn { grid-column: auto; }
+  .wkey:has([type="file"]) { grid-template-columns: minmax(0, 1fr); }
+  .wend { flex-direction: column; align-items: stretch; text-align: center; }
+}
+/* the copies of the data (message 687, 4): the optional folder of the first start, the restore, the block of how they go, and the notice after a restore */
+.wrestore { margin: 0 0 var(--s5); }
+.woptional { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.woptional label .note { font-size: .875rem; }
+.wbox input[type="file"] { padding: 0; line-height: calc(var(--field-h) - 2px); min-width: 0; width: 100%; }
+.wbox input[type="file"]::file-selector-button { margin: 0 .625rem 0 0; padding: 0 .875rem; font: inherit; font-weight: 600; color: var(--text); background: none; border: 0; border-right: 1px solid var(--line); }
+.wbox progress { display: block; width: 100%; height: var(--bar-h); margin-top: var(--s3); appearance: none; border: 0; border-radius: var(--radius-bar-thin); overflow: hidden; background: var(--surface-2); }
+.wbox progress[hidden] { display: none; }
+.wbox progress::-webkit-progress-bar { background: var(--surface-2); }
+.wbox progress::-webkit-progress-value { background: var(--accent-strong); }
+.wbox progress::-moz-progress-bar { background: var(--accent-strong); }
+.wbox progress + .said { margin-top: var(--s2); }
+.copyfound { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.copyfound h3 { margin: 0; font-size: .9375rem; }
+.copylist { list-style: none; margin: 0; padding: 0; }
+.copylist li { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; }
+.copylist li + li { border-top: 1px solid var(--line); }
+.copylist div { min-width: 0; }
+.copylist .said { display: block; }
+.copylist .btn { flex: none; }
+.wbox .stkv > div + div { margin-top: var(--s1); }
+.wbox > .said + .said { margin-top: var(--s1); }
+.wfold > summary { font-weight: 600; cursor: pointer; }
+.wfold[open] > summary { margin-bottom: var(--s2); }
+.restorenext { margin: 0 0 var(--s3); }
+.copystate dl { margin-top: var(--s2); }
+.copystate .said { font-size: inherit; margin-top: var(--s1); }
+.copyacts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-top: var(--s2); }
+.copyacts .said { margin: 0; }
+.copywait, .copystate.htmx-request [role="status"] { display: none; }
+.copystate.htmx-request .copywait { display: inline; }
+.copybox { margin: 0 0 var(--s4); }
+.copybox p, .copybox ul { margin: var(--s2) 0; }
+.copybox h3 { font-size: 1rem; }
+.copybox .copymiss { padding-block: var(--s1); }
+.copybox .stkv + .copystate dl { margin-top: var(--s1); }
+.waits { display: flex; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin: var(--s3) var(--gutter) 0; padding: var(--s2) var(--s3); border-color: var(--accent-warm); }
+.waits p { min-width: 0; }
+.waitacts { flex: none; display: flex; flex-wrap: wrap; gap: var(--s2); }
+@media (max-width: 700px) { .waits { flex-direction: column; align-items: stretch; } }
+/* «Sfoglia…»: the list has a height of its own, so that the window does not jump from a folder to the other */
+.dirwin .askbody { flex: 1 1 22rem; }
+.dirlist { list-style: none; margin: 0; padding: 0; }
+.dirlist[aria-busy="true"] { opacity: .6; }
+.dirlist :is(a, button) { display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 2.25rem; padding: var(--s1) var(--s2); font: inherit; text-align: left; color: var(--text); background: none; border: 0; border-radius: var(--radius-ctl); cursor: pointer; overflow-wrap: anywhere; }
+.dirlist .dirup { color: var(--muted); }
+.dirlist :focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .dirlist :is(a, button):hover { background: var(--surface-2); text-decoration: none; } }
+@media (pointer: coarse) { .dirlist :is(a, button) { min-height: 44px; } }
+.dirwin .askbody .said { padding: var(--s1) var(--s2); }
+.dirnew { flex: none; display: flex; gap: var(--s2); padding: var(--s3) var(--s4) 0; border-top: 1px solid var(--line); }
+.dirnew input { flex: 1 1 auto; min-width: 0; }
+.dirnew + .askfoot { border-top: 0; }
+
+/* «Cerca torrent» (D49): a big field, the filters, the chips of the indexers and a table that on a phone is one entry per result */
+.cttabsnav { margin: var(--s3) 0 0; max-width: 100%; overflow-x: auto; }
+.cttabs { display: flex; gap: var(--s2); list-style: none; margin: 0; padding: 0 0 var(--s1); width: max-content; max-width: none; }
+.cttab { display: flex; align-items: center; flex: 0 0 auto; border: 1px solid var(--line); border-radius: var(--radius-ctl); }
+.cttab.cur { border-color: var(--accent, currentColor); font-weight: 600; }
+.cttablink { padding: 0 var(--s2); color: inherit; white-space: nowrap; }
+.cttabscope { color: var(--muted); font-size: .8rem; }
+.cttabclose { margin: 0; display: flex; }
+.ctx { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 var(--s2); font-size: 1.1rem; line-height: 1; }
+.ctform { display: flex; gap: var(--s2); margin: var(--s3) 0; max-width: 46rem; }
+.ctq { flex: 1; min-width: 0; font-size: 1.1rem; }
+.ctscope { margin: var(--s2) 0; font-weight: 600; }
+/* How the search goes, in one line over the indexers; on a phone its two parts are two lines (message 616) */
+.ctstate { margin: var(--s3) 0 var(--s2); color: var(--muted); }
+@media (max-width: 700px) {
+  .ctstate > span { display: block; }
+  .ctstate > span + span::first-letter { text-transform: uppercase; }
+}
+.ctchips { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; margin: var(--s2) 0; padding: 0; }
+.ctchip { padding: 0 var(--s2); font-size: .8rem; color: var(--muted); border: 1px solid var(--line); border-radius: var(--radius-ctl); }
+.ctchip.bad { color: var(--bad); border-color: var(--bad); }
+.ctfilters { margin-block: var(--s3); }
+.cttable thead th a { color: inherit; }
+.cttable thead th[aria-sort="ascending"] .arrow::after { content: " ▲"; }
+.cttable thead th[aria-sort="descending"] .arrow::after { content: " ▼"; }
+.cttable td.c-seeder, .cttable td.c-leecher, .cttable td.c-grabs, .cttable td.c-dim, .cttable td.c-punti { white-space: nowrap; }
+.cttable td.c-eta { white-space: nowrap; }
+.cttable .ctline, .cttable .ctmore { display: none; }
+.cttable td.c-azione { white-space: nowrap; }
+.cttable .asking { margin: var(--s1) 0 0; width: 0; min-width: 100%; white-space: normal; overflow-wrap: anywhere; } /* what a long «Scarico…» waits for (app.js): as wide as its cell, the columns stay */
+.cttable .scarica .busy, .cttable .usa .busy { display: none; } /* «Un momento…» of «Usa questa» was always on show: only while the request runs (8 December) */
+.cttable .scarica.htmx-request .idle, .cttable .usa.htmx-request .idle { display: none; }
+.cttable .scarica.htmx-request .busy, .cttable .usa.htmx-request .busy { display: inline; }
+.cttable tr.under .reltitle { opacity: .85; }
+.cttable .pts { font-variant-numeric: tabular-nums; }
+/* The table fills the box and its columns never go under what their words need (nowrap; the name 18rem). Where all of them no longer fit (the sum of
+   those widths, measured with every column present, 73.3rem, with half a rem of room for longer names; 1280px, with or without the bar of the scroll, stays above it) the columns of numbers, the category and the indexer go
+   in the grey line under the name, the one of a phone, and the name, the points and the button stay. From 701px up only: under it the entries of a phone. */
+.ctwrap { container: cttable / inline-size; }
+@media (min-width: 701px) {
+  @container cttable (width < 73.8rem) {
+    .cttable :is(th, td):is(.c-seeder, .c-leecher, .c-grabs, .c-dim, .c-eta, .c-cat, .c-indexer) { display: none; }
+    .cttable .ctline, .cttable .ctmore { display: block; }
+    .cttable .ctsub .hide-narrow { display: none; }
+  }
+}
+@media (max-width: 700px) {
+  .ctform { max-width: none; }
+  .hide-narrow { display: none; }
+  .cttable, .cttable tbody, .cttable tr, .cttable th, .cttable td { display: block; }
+  .cttable thead tr { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+  .cttable thead th { padding: var(--s1) 0; border: 0; }
+  .cttable tbody tr { border-bottom: 1px solid var(--line); padding: var(--s2) 0; }
+  .cttable tbody th, .cttable tbody td { border: 0; padding: 0; min-width: 0; max-width: none; }
+  .cttable tbody td:not(.c-punti):not(.c-azione) { display: none; }
+  .cttable tbody td.c-azione { display: block; margin-top: var(--s1); }
+  .cttable tbody td.c-punti { display: block; margin-top: var(--s1); }
+  .cttable .ctline { display: block; }
+}
+
+/* the bar of the bottom of «Download» on a phone: one line that is a button (↓, ↑, the lamp of the port, an arrow), and over it, when it is open, a line for
+   each thing, the name on the left and the value on the right. The wide bar and this one are never on show together. */
+.dlphone { display: none; }
+@media (max-width: 700px) {
+  .dlstatus { display: block; padding: 0 0 env(safe-area-inset-bottom, 0px); font-size: .875rem; }
+  .dl .dlstatus > :not(.dlphone) { display: none; }
+  .dlphone { display: block; }
+  .dlplist { max-height: calc(100vh - 10rem); max-height: calc(100dvh - 10rem); overflow-y: auto; overscroll-behavior: contain; padding: var(--s2) var(--gutter); border-bottom: 1px solid var(--line); }
+  .dlphone.closed .dlplist { display: none; }
+  .dlprow { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 1.75rem; }
+  .dlpitem[hidden], .dlprow[hidden], .dlplamp[hidden] { display: none; }
+  .dlpitem > summary.dlprow { display: flex; justify-content: space-between; min-height: 2rem; cursor: pointer; }
+  .dlpitem > summary.dlprow::before { content: none; }
+  .dlpitem .dlpname { text-decoration: underline dotted; text-underline-offset: .25em; } /* there is something to read: a tap opens it under the line */
+  .dlpitem > p { margin: 0 0 var(--s2); color: var(--text); overflow-wrap: break-word; }
+  .dlpval { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); min-width: 0; color: var(--text); text-align: right; }
+  .dlpdot { flex: none; width: .65rem; height: .65rem; border-radius: var(--radius-pill); background: var(--muted); }
+  .dlpdot.on { background: var(--ok); }
+  .dlpbar { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1.2fr) auto auto; align-items: center; column-gap: clamp(.25rem, 2.5vw, .75rem); width: 100%; min-height: 3rem; margin: 0; padding: 0 var(--gutter); font: inherit; font-size: .8125rem; font-variant-numeric: tabular-nums; text-align: left; color: var(--muted); background: none; border: 0; border-radius: 0; cursor: pointer; }
+  .dlpbar:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -3px; }
+  .dlpspeed { white-space: nowrap; }
+  .dlplamp { display: grid; }
+  .dlpchev { width: 1.25rem; height: 1.25rem; background: var(--text); -webkit-mask: var(--chevron) center / contain no-repeat; mask: var(--chevron) center / contain no-repeat; }
+  .dlphone.closed .dlpchev { transform: rotate(180deg); }
+  /* the brake: the color on ↓, the word for who listens, and all of it in the list */
+  .dlpbrake { margin: 0 0 var(--s1); color: var(--warn); }
+  .dlphone:not([data-braked]) :is(.dlpbrake, .dlpbraked) { display: none; }
+  .dlphone[data-braked] .dlpspeed.down, .dlphone[data-braked] .dlpspeed.down b { color: var(--warn); }
+  /* until downloads.js says how it was left, closed: it must not open and close again under the eyes. Without JavaScript it stays open, and is no button */
+  @media (scripting: enabled) {
+    .dlphone:not(.ready) .dlplist { display: none; }
+    .dlphone:not(.ready) .dlpchev { transform: rotate(180deg); }
+  }
+  @media (scripting: none) {
+    .dlpchev { visibility: hidden; }
+    .dlpbar { cursor: default; }
+  }
+}
+@media (max-width: 700px) and (forced-colors: active) { .dlpchev { background: ButtonText; } .dlpdot.on { background: Highlight; } }
+/* «Risolvi…»: the ways out of a failed import, each with its explanation. */
+.ways { list-style: none; padding: 0; margin: var(--s2) 0; display: grid; gap: var(--s2); }
+.ways li { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2); }
+.ways .help { margin: var(--s1) 0 0; }
+.ways .note { margin: var(--s1) 0 0; }
+.ways .badge { position: static; margin-left: var(--s1); }
+/* «Risolvi…» (message 420, U1): the amber stays on the badge of the way recommended, words and frame, never a fill; a way turns amber under the mouse, every one of them, never on a touch screen */
+.ways .badge.rec { color: var(--accent-warm); border-color: var(--accent-warm); background: transparent; }
+@media (hover: hover) {
+  .ways li:hover { border-color: var(--accent-warm); }
+  .ways li:hover .btn:not(.danger):not([disabled]) { color: var(--accent-warm); border-color: var(--accent-warm); }
+}
+/* The Indexer page (M7): the table of the indexers added and the catalog; what cannot be added is grey with its reason. */
+.ixoff { color: var(--accent-warm); }
+.notice.ixrun { border-color: var(--accent-warm); color: var(--accent-warm); }
+.notice p { margin: 0; }
+.ixlines { margin: var(--s1) 0 0; padding-left: var(--s4); color: var(--muted); font-size: .85rem; }
+.ixbox { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: var(--s3) var(--s4); margin: var(--s3) 0; }
+/* a form of the page: one field per line, the label above it, in a narrow column; the text of the definition wraps under the field */
+.ixform { display: flex; flex-direction: column; gap: var(--s3); max-width: 32rem; }
+.ixform :is(p, h3) { margin: 0; }
+.ixgroup { font-size: 1rem; margin-top: var(--s2) !important; }
+.ixfield { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.ixfield > :is(input:not([type="checkbox"]), select) { width: 100%; max-width: 100%; box-sizing: border-box; }
+.ixfield.ixcheck { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+.ixfield.ixcheck > input { flex: none; margin: 0; }
+.ixfield.ixcheck > label { flex: 1 1 0; min-width: 0; }
+.ixfield.ixcheck > .ixnote { flex-basis: 100%; }
+.ixnote { color: var(--muted); font-size: .8rem; line-height: 1.35; overflow-wrap: anywhere; }
+.ixlogin { color: var(--muted); font-size: .9rem; }
+.ixsettings details > .ixform { margin: var(--s2) 0 var(--s3); }
+.ixtable td form.ixform { display: flex; align-items: stretch; gap: var(--s3); } /* not the inline row of the other forms of the table */
+.ixactions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s2) 0; }
+.ixtable td.ixactions { margin: 0; }
+.ixactions form, .ixtable td form { display: inline-flex; align-items: center; gap: var(--s1); margin: 0; }
+/* a list being asked again by a filter or a heading (app.js): lighter, and only when the answer takes a moment */
+[data-inplace] { transition: opacity .15s; }
+[data-inplace].waiting { opacity: .55; cursor: progress; transition-delay: .15s; }
+:is(#catalogo, .ixlist tr[id]) { scroll-margin-top: 7rem; } /* without the script: its heading under the bar of the page, not behind it */
+.ixfilter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s3) 0; }
+.ixtablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ixtable { width: 100%; border-collapse: collapse; }
+.ixtable :is(th, td) { padding: var(--s1) var(--s3); text-align: left; vertical-align: middle; border-top: 1px solid var(--line); }
+.ixtable thead th { border-top: 0; color: var(--muted); font-weight: 600; }
+.ixtable tbody th { font-weight: 500; }
+.ixdef { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; }
+.ixtable .tone-ok { color: var(--ok-text); }
+.ixtable .tone-bad { color: var(--bad); }
+.ixdisabled, .ixno { color: var(--muted); }
+.ixaccess { font-size: .9rem; }
+.ixupd { display: block; font-size: .82rem; font-weight: 400; color: var(--muted); margin-top: var(--s1); }
+.ixupd .btn { margin-left: var(--s1); }
+.tone-warn { color: var(--accent-warm); }
+.ixupd.tone-bad, .ixchecked.tone-bad { color: var(--bad); }
+.ixchecked { color: var(--muted); font-size: .9rem; }
+.navdot { display: inline-block; width: .5rem; height: .5rem; margin-left: .3rem; vertical-align: super; border-radius: 50%; }
+.ixdomains { margin: var(--s2) 0; }
+.ixred { color: var(--bad); font-weight: 600; margin: var(--s1) 0; }
+.ixdiffwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); margin: var(--s3) 0; max-height: 70vh; overflow-y: auto; }
+.ixdiff { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.ixdiff thead th { position: sticky; top: 0; background: var(--surface); color: var(--muted); font-weight: 500; text-align: right; padding: var(--s1) var(--s2); }
+.ixdiff td { padding: 0 var(--s2); vertical-align: top; }
+.ixdiff td:nth-child(-n+2) { color: var(--muted); text-align: right; width: 3.5rem; user-select: none; }
+.ixdiff td code { white-space: pre-wrap; overflow-wrap: anywhere; background: none; }
+.ixdiff tr.ixdel { background: color-mix(in srgb, var(--bad) 18%, transparent); }
+.ixdiff tr.ixadd { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.ixdiff tr.ixskip td { color: var(--muted); font-style: italic; padding: var(--s1) var(--s2); }
+
+/* The Indexers page (message 463): every section in one column, as wide as the tables need and no wider; since message 466 the
+   list of the indexers and the catalog (.ixfull) take the whole width, as the other lists, with the columns in proportion; the
+   boxes of a form as wide as their form, the diff as wide as the column. */
+main.ixmain > * { max-width: 96rem; }
+main.ixmain > .ixfull { max-width: none; }
+/* The list in steps (message 468): the columns of buttons, fields and short values have a width in rem that holds their
+   content unwrapped (padding included), name, domain and last search share what is left; under 89rem of list (three times
+   11rem over the fixed columns) Tipo and «Inviate in 30 giorni» go to a small line under the name (.ixmeta), under 70.5rem
+   an indexer is a block (below). Measured from 900 to 2560 px: no word broken letter by letter, no button over another. */
+.ixlist { table-layout: fixed; width: 100%; }
+.ixlist :is(th, td) { box-sizing: border-box; overflow-wrap: break-word; }
+.ixlist > thead th:nth-child(2) { width: 7.5rem; }
+.ixlist > thead th:nth-child(5) { width: 5rem; }
+.ixlist > thead th:nth-child(6) { width: 11rem; }
+.ixlist > thead th:nth-child(7) { width: 8.75rem; }
+.ixlist > thead th:nth-child(8) { width: 15.75rem; }
+.ixlist > thead th:nth-child(9) { width: 8rem; }
+.ixlist :is(.ixc-state, .ixc-set, .ixactions, .ixc-took) { white-space: nowrap; }
+.ixlist td.ixc-dom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ixlist td.ixc-state form { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
+.ixlist td.ixactions { display: table-cell; }
+.ixlist td.ixactions form { display: flex; margin-bottom: var(--s1); }
+.ixmeta { display: none; color: var(--muted); font-size: .82rem; font-weight: 400; }
+@container ixt (width < 89rem) {
+  /* the two columns stay with no width and nothing seen: the row of the settings spans all nine, and a column taken out
+     would leave it two empty ones that share the space with the others */
+  .ixlist :is(th, td):is(.ixc-type, .ixc-sent), .ixlist > thead th:is(:nth-child(2), :nth-child(6)) { width: 0; padding: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
+  .ixlist .ixmeta { display: block; }
+}
+/* The catalog (message 468): the description cut after two lines with «…» (whole in its title), the site as text on one line;
+   under 89rem of table the site goes, under 70.5rem the description moves under the name, as the blocks of the list. */
+.ixcatalog { width: 100%; table-layout: fixed; }
+.ixcatalog > thead th:nth-child(1) { width: 20%; }
+.ixcatalog > thead th:nth-child(4) { width: 14rem; }
+.ixcatalog > thead th:nth-child(5) { width: 7.5rem; }
+.ixcatalog > thead th:nth-child(6) { width: 5.5rem; }
+.ixcatalog > thead th:nth-child(7) { width: 13rem; }
+.ixcatalog > thead th:nth-child(8) { width: 8rem; }
+.ixcatalog :is(th, td) { box-sizing: border-box; overflow-wrap: break-word; }
+.ixcatalog td.ixc-site { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9rem; }
+.ixdesc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: .9rem; }
+.ixdesc-under { display: none; color: var(--muted); font-size: .82rem; font-weight: 400; margin-top: var(--s1); }
+.ixcatalog .ixacc-short { display: none; }
+.ixcatalog .ixcat + .ixcat { margin-left: var(--s1); }
+@container ixt (width < 89rem) {
+  .ixcatalog :is(th, td):is(.ixc-site, .ixc-cats) { display: none; }
+}
+/* A full screen (message 470): from 101rem of list (the fixed columns made wider, 68rem, and three times 11rem) Stato and
+   Azioni are in a row again, the word beside its button and «Prova» beside «Elimina…», and «Inviate in 30 giorni» on one
+   line. From 89rem of catalog its columns take the width of their content, the button right after Accesso, and what is
+   left goes to the description (message 473). Nothing on two lines there (message 475): the description on one line
+   closed with «…», the categories as tags in a row, Accesso only up to «: » with the whole in the title (a reason of
+   «non supportato» on one line made the catalog 3313 px wide at 2560, message 473). */
+@container ixt (width >= 101rem) {
+  .ixlist > thead th:nth-child(6) { width: 14rem; }
+  .ixlist > thead th:nth-child(7) { width: 13rem; }
+  .ixlist > thead th:nth-child(8) { width: 16rem; }
+  .ixlist > thead th:nth-child(9) { width: 12.5rem; }
+  .ixlist td.ixc-sent { white-space: nowrap; }
+  .ixlist td.ixc-state form { flex-direction: row; align-items: center; gap: var(--s2); }
+  .ixlist td.ixactions form { display: inline-flex; margin-bottom: 0; }
+}
+@container ixt (width >= 89rem) {
+  .ixcatalog { table-layout: auto; }
+  .ixcatalog > thead th:is(:nth-child(n)) { width: auto; }
+  .ixcatalog :is(th, td):not(.ixc-desc) { width: 1%; white-space: nowrap; }
+  /* the description takes what is left and never asks for more: one line, closed with «…» */
+  .ixcatalog > thead th.ixc-desc, .ixcatalog td.ixc-desc { width: 100%; max-width: 0; white-space: nowrap; }
+  .ixcatalog td.ixc-desc .ixdesc { display: block; white-space: nowrap; text-overflow: ellipsis; }
+  .ixcatalog td.ixaccess > .ixacc { display: none; }
+  .ixcatalog td.ixaccess > .ixacc-short { display: inline; }
+}
+@container ixt (width < 70.5rem) {
+  .ixcatalog :is(th, td).ixc-desc { display: none; }
+  .ixcatalog .ixdesc-under { display: -webkit-box; }
+  .ixcatalog > thead th:nth-child(1) { width: auto; }
+}
+/* On a phone (message 510): under 44rem the fixed columns leave the name nothing, one letter a line, so a definition is a
+   block: name and id, «tipo · lingua · accesso» in grey, the description, the button. The heads that sort are a row. */
+@container ixt (width < 44rem) {
+  .ixcatalog, .ixcatalog > tbody, .ixown, .ixown > tbody { display: block; }
+  .ixcatalog > thead { display: block; }
+  .ixcatalog > thead > tr { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); padding: var(--s2) var(--s3); }
+  .ixcatalog > thead th:is(:nth-child(n)) { width: auto; padding: 0; border: 0; }
+  .ixcatalog > thead th:last-child, .ixown > thead { display: none; }
+  .ixcatalog > tbody > tr { display: flex; flex-wrap: wrap; padding: var(--s3); border-top: 1px solid var(--line); }
+  .ixcatalog > tbody > tr > :is(th, td) { width: auto; padding: 0; border: 0; }
+  .ixcatalog > tbody > tr > :is(th, td.ixc-desc, td:last-child) { flex: 0 0 100%; }
+  .ixcatalog > tbody > tr > td:not(.ixc-desc) { order: 1; color: var(--muted); font-size: .85rem; }
+  .ixcatalog > tbody > tr > td.ixaccess { flex: 1 1 0; min-width: 8rem; }
+  .ixcatalog > tbody > tr > td:is(:nth-child(6), .ixaccess)::before { content: "·"; margin: 0 var(--s1); }
+  .ixcatalog > tbody > tr > td.ixc-desc:not(:empty) { display: block; order: 2; margin-top: var(--s1); }
+  .ixcatalog > tbody > tr > td:last-child:not(:empty) { order: 3; margin-top: var(--s2); }
+  .ixcatalog .ixdesc-under { display: none; }
+  .ixown > tbody > tr { display: block; padding: var(--s3); border-top: 1px solid var(--line); }
+  .ixown > tbody > tr > :is(th, td) { display: block; width: auto; padding: 0; border: 0; }
+  .ixown > tbody > tr > td { margin-top: var(--s2); }
+}
+main.ixmain .ixbox { max-width: 40rem; }
+main.ixmain .ixbox.ixwide { max-width: 96rem; }
+.ixsecs { display: inline-flex; align-items: center; gap: var(--s1); }
+.ixsecs > input { width: 6rem; }
+/* the timeout, the solver and «Salva» on one line, the two labels small over their fields; beside them in a block with the room (message 518) */
+.ixtable td form.ixset { align-items: flex-end; gap: var(--s2); }
+.ixopt { display: inline-flex; flex-direction: column; gap: 2px; }
+.ixopt > label { color: var(--muted); font-size: .78rem; line-height: 1.2; position: relative; }
+.ixset input[name="timeout"] { width: 3.5rem; }
+/* The list as a table (message 606): everything on the line of the name. The cells start from the top, the text in the middle
+   of a control (--ctl-h); «Timeout» and «Solver» under their fields and centered on them, the one of the timeout on the box
+   without its «s». Only the look: in the page the label still comes before its field. */
+@container ixt (width >= 70.5rem) {
+  .ixlist > tbody > tr[id] > :is(th, td) { vertical-align: top; line-height: 1.5rem; padding-top: calc(var(--s2) + (var(--ctl-h) - 1.5rem) / 2); padding-bottom: var(--s2); }
+  .ixlist > tbody > tr[id] > :is(.ixc-state, .ixc-set, .ixactions) { padding-top: var(--s2); }
+  .ixlist > tbody > tr[id] :is(.ixdef, .ixmeta) { line-height: 1.35; }
+  .ixlist td.ixactions :is(form, .btn) { vertical-align: top; }
+  .ixlist td form.ixset { display: flex; align-items: flex-start; }
+  .ixlist .ixopt { flex-direction: column-reverse; justify-content: flex-end; align-items: flex-start; }
+  .ixlist .ixsecs { height: var(--ctl-h); }
+  .ixlist .ixopt > label { align-self: stretch; text-align: center; }
+  .ixlist .ixopt:first-child > label { align-self: flex-start; width: 3.5rem; }
+}
+/* The switch of an indexer (message 518): on is --ok, the green of what is in service (the lamp of the engine, «disponibile»);
+   the amber --accent-warm marks a choice among others. Without colors the knob and the word say it. */
+/* Only the outline, on and off (message 523, 3-ter): 56 by 30 px, as wide as the field of the timeout under it on a phone and
+   as high as every control, with a square of 22 in it, 4 px around. The line is an outline and not a border: 1.5 px rounded
+   to the pixels of the screen moves nothing inside. */
+.btn.switch { background: none; border-color: transparent; padding: 0; padding-bottom: var(--ctl-lift); padding-top: var(--ctl-drop); gap: var(--s2); font-weight: 500; }
+.swtrack { flex: none; align-self: flex-start; margin: calc(-1px - var(--ctl-drop)) 0 0 -1px; box-sizing: border-box; width: 3.5rem; height: var(--ctl-h); padding: 4px; outline: 1.5px solid var(--muted); outline-offset: -1.5px; border-radius: var(--radius-ctl); background: var(--bg); }
+.swtrack::before { content: ""; display: block; height: 100%; aspect-ratio: 1; border-radius: calc(var(--radius-ctl) - 3px); background: var(--muted); transition: transform .15s; }
+.switch[aria-checked="true"] > .swtrack { outline-color: var(--ok); }
+.switch[aria-checked="true"] > .swtrack::before { background: var(--ok); transform: translateX(calc(3.5rem - var(--ctl-h))); }
+@media (hover: hover) { .btn.switch:hover { border-color: transparent; } .btn.switch:hover > .swtrack { outline-color: var(--text); } }
+@media (forced-colors: active) { .swtrack::before { background: ButtonText !important; } }
+/* an indexer off: its row, and the one of its settings, on the darker ground of the page, with no colored outcome */
+.ixlist tr.ixdisabled { background: var(--bg); }
+.ixlist tr.ixdisabled + tr.ixsettings { background: var(--bg); color: var(--muted); }
+.ixlist tr:not(.ixdisabled) + tr.ixsettings { background: none; color: inherit; }
+.ixlist tr.ixdisabled :is(.tone-ok, .tone-bad, .ixlast), .ixlist tr.ixdisabled .btn.switch { color: var(--muted); }
+.ixtable td.ixactions { white-space: nowrap; }
+.ixtablewrap { container: ixt / inline-size; }
+/* Narrow (a phone, half a screen): an indexer is a block, the name and its buttons on the first line, the rest under it. */
+@container ixt (width < 70.5rem) {
+  .ixlist thead { display: none; }
+  .ixlist .ixmeta { display: none; }
+  .ixlist tbody tr > td:is(.ixc-type, .ixc-sent) { width: auto; visibility: visible; white-space: normal; }
+  .ixlist td.ixc-dom { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .ixlist td.ixc-state form { flex-direction: row; align-items: center; }
+  .ixlist td.ixactions form { display: inline-flex; margin-bottom: 0; }
+  .ixlist tbody tr:not(.ixsettings) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); padding: var(--s2) var(--s3); border-top: 1px solid var(--line); }
+  .ixlist tbody tr:first-child { border-top: 0; }
+  .ixlist tbody tr:not(.ixsettings) > :is(th, td) { padding: 0; border-top: 0; }
+  .ixlist tbody tr > th { grid-column: 1; grid-row: 1; }
+  .ixlist tbody tr > td.ixactions { grid-column: 2; grid-row: 1; align-self: start; }
+  .ixlist tbody tr > td:is(.ixc-type, .ixc-dom, .ixc-last, .ixc-took, .ixc-sent, .ixc-state, .ixc-set) { grid-column: 1 / -1; }
+  .ixlist { table-layout: auto; }
+  .ixlist td.ixc-type::before { content: "Tipo: "; color: var(--muted); }
+  .ixlist td.ixc-took::before { content: "Durata dell'ultima ricerca: "; color: var(--muted); }
+  .ixlist td.ixc-sent::before { content: "Inviate in 30 giorni: "; color: var(--muted); }
+  .ixlist td.ixc-dom::before { content: "Dominio: "; color: var(--muted); }
+  .ixlist td.ixc-last::before { content: "Ultima ricerca: "; color: var(--muted); }
+  .ixlist tr.ixsettings > td { display: block; }
+}
+@container ixt (23rem <= width < 70.5rem) {
+  .ixtable td form.ixset { align-items: center; }
+  .ixopt { flex-direction: row; align-items: center; gap: var(--s1); }
+  .ixopt > label { font-size: .875rem; }
+}
+/* The copies of the same release (message 470): a detail under the name of the row, one copy a line with its own buttons. */
+.relcopies { margin-top: var(--s1); font-weight: 400; }
+.relcopies > summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+.relcopies > ul { list-style: none; margin: var(--s1) 0 0; padding: 0 0 0 var(--s3); border-left: 2px solid var(--line); }
+.relcopies > ul > li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); padding: var(--s1) 0; }
+.relorder { margin: var(--s2) 0; }
+/* «Aggiorna l'elenco» in its notice: room above and below, on a second line where it does not fit (message 504) */
+.copienuove { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding-block: var(--s2); }
+/* «Release trovate» on a phone (message 500, paragraph 4), the entries of «Cerca torrent»: the name, the indexers and the numbers in grey, the outcome, the
+   button, and last the copies, all as wide as the page. The th takes no box, so that its copies can go after the cells that follow it. */
+.relsortbar { display: none; }
+.relsortbar label { color: var(--muted); }
+.relline { display: none; }
+@media (max-width: 700px) {
+  .relsorted, .relsorted tbody { display: block; }
+  .relsorted thead, .relorder { display: none; } /* the sort is the menu */
+  .relsortbar { display: flex; align-items: center; gap: var(--s2); margin: var(--s3) 0; }
+  .relsortbar select { flex: 1; }
+  .relsortbar .relverso { flex: none; min-width: 2.6rem; justify-content: center; padding-inline: 0; }
+  .relsorted tbody tr { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); padding: var(--s3) 0; overflow-wrap: anywhere; }
+  .relsorted tbody th { display: contents; }
+  .relsorted tbody td { display: block; border: 0; padding: 0; margin-top: var(--s2); }
+  .relsorted tbody td:nth-child(n+2):nth-child(-n+6) { display: none; }
+  .relline { display: block; }
+  .relsorted tbody td:nth-child(7) > .sub + .sub { display: block; } /* the note after the reason, not in one sentence with it */
+  .relsorted tbody td:last-child > .sub { display: block; }
+  .relsorted tbody td:last-child > form + .sub { margin-top: var(--s2); }
+  .relcopies { order: 1; margin-top: var(--s3); }
+  .relcopies > summary { padding: var(--s2) 0; }
+  .relcopies > ul { margin-top: 0; }
+  .relcopies > ul > li { padding: var(--s2) 0; }
+}
+
+/* The marks of the states in «Terminale» (message 678), where every color is a green: ✓ there, ◐ in part, ↓ arriving, ! wrong, ? not found; the words say it too, and
+   the sign is not read aloud. A dot that is not on is a ring. */
+html[data-theme="terminale"] :is(.badge.b-available, .pframe.k-available, .st-seed .st, .st-done .st, .epstate.st-library)::before { content: "✓"; content: "✓" / ""; margin-right: .25em; }
+html[data-theme="terminale"] :is(.badge.b-partial, .pframe.k-partial)::before { content: "◐"; content: "◐" / ""; margin-right: .25em; }
+html[data-theme="terminale"] :is(.badge:is(.b-downloading, .b-downloaded), .pframe:is(.k-downloading, .k-downloaded), .st-dl .st, .epstate.st-download)::before { content: "↓"; content: "↓" / ""; margin-right: .25em; }
+html[data-theme="terminale"] :is(.badge:is(.b-blocked, .b-import_fail, .b-missing), .pframe:is(.k-blocked, .k-import_fail, .k-missing), .st-err .st)::before { content: "!"; content: "!" / ""; margin-right: .25em; }
+html[data-theme="terminale"] :is(.badge:is(.b-not_found, .b-refused, .b-waiting), .pframe:is(.k-not_found, .k-refused, .k-waiting))::before { content: "?"; content: "?" / ""; margin-right: .25em; }
+html[data-theme="terminale"] :is(.lamp:not(.on) .dot, .dlpdot:not(.on)) { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+/* on a poster the badge is on the edge, with small letters, and goes on a second line sooner than being cut: «↓ In download 51%» whole on the small ones of a phone */
+html[data-theme="terminale"] .poster .badge { left: 0; bottom: 0; max-width: 100%; padding: 0 4px; font-size: .6875rem; white-space: normal; height: auto; min-height: 1.5rem; }
+
+/* «Terminale», the rest (message 678): the letters and the corners are in theme.css. Everything here is of this theme alone.
+   The name as a prompt with its cursor, the entry of the menu in brackets, the titles after a $: signs of the look, not read aloud (the text after the /; where that is not known, the one before). */
+html[data-theme="terminale"] .brand { text-transform: lowercase; white-space: nowrap; }
+html[data-theme="terminale"] .brand::before { content: "> "; content: "> " / ""; }
+html[data-theme="terminale"] .brand::after { content: "_"; content: "_" / ""; animation: cursor 1.1s steps(1) infinite; }
+@keyframes cursor { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-theme="terminale"] .brand::after { animation: none; } }
+html[data-theme="terminale"] .top { background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: none; } /* a blur over the rain would be worked out again at every drawing */
+/* the brackets are in the padding of the entry, so the menu does not move from a page to the other; the second is in the extension for the finger, which keeps its size */
+html[data-theme="terminale"] .menu { gap: 0; }
+html[data-theme="terminale"] .menu a { padding-inline: .625rem; font-size: .875rem; }
+html[data-theme="terminale"] .menu a[aria-current="page"]::before, html[data-theme="terminale"] .menu a[aria-current="page"]::after {
+  position: absolute; inset: 0; display: flex; align-items: center; pointer-events: none;
+}
+html[data-theme="terminale"] .menu a[aria-current="page"]::before { content: "["; content: "[" / ""; }
+html[data-theme="terminale"] .menu a[aria-current="page"]::after { content: "]"; content: "]" / ""; justify-content: flex-end; }
+@media (pointer: coarse) { html[data-theme="terminale"] .menu a[aria-current="page"]::after { inset: -.55rem 0; pointer-events: auto; } }
+/* a letter here is a fifth wider than those of the other themes: the menu on one row gets smaller letters where it would not fit, and on a phone the name too */
+@media (max-width: 1140px) { html[data-theme="terminale"] .menu a { padding-inline: .5rem; font-size: .8125rem; } }
+@media (max-width: 600px) {
+  html[data-theme="terminale"] .brand { font-size: 1rem; }
+  html[data-theme="terminale"] .search input::placeholder { font-size: .72rem; }
+  html[data-theme="terminale"] select { font-size: .8125rem; }
+  html[data-theme="terminale"] .search input { padding-inline: .4rem; }
+  html[data-theme="terminale"] .ratetab { font-size: .7rem; }
+  html[data-theme="terminale"] .ratetab :is(th, td) { padding-inline: 2px; }
+  html[data-theme="terminale"] .dltabs a { font-size: .75rem; }
+  html[data-theme="terminale"] .seasons { font-size: .8125rem; }
+  html[data-theme="terminale"] .seasons :is(th, td) { padding-left: .25rem; }
+  html[data-theme="terminale"] .seasons :is(th, td):not(.del) { padding-right: .25rem; }
+  html[data-theme="terminale"] .seasons .btn { font-size: .75rem; padding-inline: .375rem; }
+  html[data-theme="terminale"] .herotext { padding: var(--s4); }
+  html[data-theme="terminale"] .herotext .btn { font-size: .8125rem; }
+}
+/* the four columns of the seasons on the narrowest phones: with these letters they went past the margin (message 687) */
+@media (max-width: 340px) {
+  html[data-theme="terminale"] .seasons { font-size: .75rem; }
+  html[data-theme="terminale"] .seasons > thead > tr > * { font-size: .7rem; }
+  html[data-theme="terminale"] .seasons :is(th, td) { padding-left: .2rem; }
+  html[data-theme="terminale"] .seasons :is(th, td):not(.del) { padding-right: .2rem; }
+  html[data-theme="terminale"] .seasons .btn { font-size: .7rem; padding-inline: .3rem; }
+  html[data-theme="terminale"] .epfold { gap: .2rem; }
+  html[data-theme="terminale"] .copybox .btn { font-size: .75rem; padding-inline: .5rem; } /* «Controlla i file della libreria» went past the box (message 696) */
+  html[data-theme="terminale"] .seasons :is(.sub, .epstate) { font-size: .7rem; }
+}
+
+/* its Home. The rain (rain.js) is on a canvas under everything; the picture of the hero lets it through, and there are no veils over the rows: what is
+   written has a ground of its own instead, nearly full (terminale_test.go works out the contrast with the brightest letter of the rain under it). */
+.rain { position: fixed; z-index: -1; top: 0; left: 0; width: 100%; height: 100vh; pointer-events: none; }
+html[data-theme="terminale"] :is(.herotext, .homebody .sechead h2, .homebody .card .meta, .homebody .card .dlbar, .homebody > .note, .homebody .showrow > .note, .homebody .empty, .homebody .allgenres a, main.home ~ .foot) {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+}
+html[data-theme="terminale"] main.home :is(.hero, .homebody)::before, html[data-theme="terminale"] .homebody::after, html[data-theme="terminale"] main.home .hero { background: none; }
+html[data-theme="terminale"] .herobg { opacity: .55; }
+/* the lines of a tube, on the picture alone: over the words they would be a nuisance */
+html[data-theme="terminale"] .heroshade {
+  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--shade) 28%, transparent) 0 1px, transparent 1px 3px);
+  -webkit-mask-image: linear-gradient(to bottom, var(--bg) 60%, transparent); mask-image: linear-gradient(to bottom, var(--bg) 60%, transparent);
+}
+html[data-theme="terminale"] .herotext {
+  width: auto; max-width: min(40rem, calc(100% - 2 * var(--gutter))); margin: 0 var(--gutter) calc(var(--hero-overlap) + var(--s5)); padding: var(--s4) var(--s5);
+  border: 1px solid var(--line); border-left: 4px solid var(--accent-warm);
+}
+html[data-theme="terminale"] .homebody .sechead h2 { padding: 0 var(--s2); }
+html[data-theme="terminale"] .homebody .sechead h2::before { content: "$ "; content: "$ " / ""; color: var(--accent-warm); }
+html[data-theme="terminale"] .homebody .card .meta { padding: var(--s1) .375rem; }
+html[data-theme="terminale"] .homebody .card .dlbar { margin: 0; padding: var(--s1) .375rem; }
+html[data-theme="terminale"] :is(.row, .grid) .name { font-size: .875rem; }
+html[data-theme="terminale"] .row .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; } /* two lines where one is not enough: the letters are wide */
+html[data-theme="terminale"] .eps { --epsearch: 8.5rem; } /* «Cerca torrent» went past the edge of the table */
+html[data-theme="terminale"] .homebody .allgenres a { padding: var(--s1) var(--s2); }
+html[data-theme="terminale"] .ixlist thead th { font-size: .75rem; }
+@container ixt (width >= 70.5rem) { html[data-theme="terminale"] .ixlist .btn.switch { gap: var(--s1); font-size: .72rem; } html[data-theme="terminale"] .ixlist > thead th:nth-child(7) { width: 10rem; } } /* «Disattivato» went over the timeout beside it */
+/* Stato: two boxes in a row sooner than three where a fact does not fit on its line; on a phone the big number in one line */
+@media (min-width: 701px) { html[data-theme="terminale"] .conn { flex-basis: 18rem; } }
+@media (max-width: 700px) { html[data-theme="terminale"] .stfact .stnum { font-size: 1.2rem; } }
+html[data-theme="terminale"] .dltable { font-size: .8125rem; } /* the columns are as wide as in the other themes */
+html[data-theme="terminale"] .dltable thead:not(.dlghost) th { font-size: .75rem; }
+html[data-theme="terminale"] .dltable :is(th, td).c-aggiunto { padding-inline: .375rem; }

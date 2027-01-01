@@ -1,0 +1,47 @@
+{{define "head"}}<script src="static/setup.js" defer></script>
+{{end}}
+{{define "content"}}
+<h1>Benvenuto in {{appName}}</h1>
+<p class="lead">{{if .State.Embedded}}Tre{{else}}Due{{end}} cose e si parte. Si potranno cambiare dopo, in Impostazioni.</p>
+{{if .Restore}}<p class="wrestore"><a class="btn" href="benvenuto/ripristina">Ho già una copia: ripristina</a></p>{{end}}
+{{with .Notice}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+<form method="post" action="benvenuto" novalidate data-setup="benvenuto/">
+  <button class="sr" type="submit" name="azione" value="inizia" tabindex="-1" aria-hidden="true">Inizia</button>
+  <section class="wbox" aria-labelledby="h-chiave">
+    <h2 id="h-chiave">1. Chiave di TMDB</h2>
+    <p class="note" id="d-TMDB_READ_TOKEN">Serve per titoli, trame e locandine. È gratuita: <a href="https://www.themoviedb.org/settings/api" rel="noopener noreferrer" target="_blank">si crea sul sito di TMDB</a>. Delle due che dà, copia il token di lettura (Read Access Token), quello lungo.</p>
+    {{$e := index .Errors "TMDB_READ_TOKEN"}}<div class="wkey">
+      <input id="f-TMDB_READ_TOKEN" type="password" name="TMDB_READ_TOKEN" value="" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-label="Chiave di TMDB" aria-describedby="d-TMDB_READ_TOKEN e-TMDB_READ_TOKEN"{{if or $e (and .Key (not .Key.OK))}} aria-invalid="true"{{end}}{{if .State.KeySet}} placeholder="Già scritta: lasciala vuota per tenerla"{{end}} data-key>
+      <button class="btn" type="submit" name="azione" value="prova" data-try>Prova</button>
+    </div>
+    <p class="said{{if or $e (and .Key (not .Key.OK))}} bad{{end}}" id="e-TMDB_READ_TOKEN" role="status">{{if $e}}{{$e}}{{else}}{{with .Key}}{{if .OK}}✓ {{end}}{{.Text}}{{end}}{{end}}</p>
+  </section>
+  <section class="wbox" aria-labelledby="h-cartelle">
+    <h2 id="h-cartelle">2. Cartelle</h2>
+    <p class="note">Meglio tutte sullo stesso disco: così un film scaricato va in libreria senza occupare il doppio.</p>
+    {{range .Folders}}<div class="wrow{{if .Optional}} woptional{{end}}">
+      <label for="f-{{.Key}}">{{.Label}}{{if .Optional}} <span class="note">facoltativa</span>{{end}}</label>
+      <input id="f-{{.Key}}" type="text" name="{{.Key}}" value="{{.Value}}" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="{{if .Optional}}d-{{.Key}} {{end}}e-{{.Key}}"{{if .Error}} aria-invalid="true"{{end}} data-dir>
+      <button class="btn" type="submit" name="azione" value="sfoglia:{{.Key}}" aria-label="Sfoglia: {{.Label}}" data-browse="f-{{.Key}}">Sfoglia…</button>
+      <div class="wunder"><p class="said bad" id="e-{{.Key}}" role="status">{{.Error}}</p>
+      <button class="btn small" type="submit" name="azione" value="crea:{{.Key}}" data-make="f-{{.Key}}"{{if not .ToMake}} hidden{{end}}>Crea la cartella</button></div>
+      {{if .Optional}}<p class="note whelp" id="d-{{.Key}}">Una al giorno, dei dati di {{appName}} e non dei film. Meglio su un altro disco. Dentro ci sono anche gli accessi degli indexer: tieni la cartella per te.</p>{{end}}
+    </div>
+    {{end}}
+    <div data-dirs role="status">{{with .Checked}}{{if .Text}}<p class="said{{if not .OK}} bad{{end}}">{{if .OK}}✓ {{end}}{{.Text}}</p>{{end}}{{range .Warnings}}<p class="said">{{.}}</p>{{end}}{{end}}</div>
+    <button class="btn" type="submit" name="azione" value="controlla" data-noscript>Controlla le cartelle</button>
+  </section>
+  {{if .State.Embedded}}<section class="wbox" aria-labelledby="h-porta">
+    <h2 id="h-porta">3. Porta dei torrent</h2>
+    <p class="note">{{appName}} prova ad aprirla da sola sul router (UPnP). Se il router non lo permette, funziona lo stesso ma più piano.</p>
+    <div class="wrow">
+      <label for="f-TORRENT_UPNP">Apri da sola</label>
+      <select id="f-TORRENT_UPNP" name="TORRENT_UPNP"><button type="button" data-labels="Sì&#10;No&#10;"><selectedcontent></selectedcontent></button><option value="true"{{if .State.UPnP}} selected{{end}}>Sì</option><option value="false"{{if not .State.UPnP}} selected{{end}}>No</option></select>
+    </div>
+  </section>{{end}}
+  <div class="wend">
+    <p class="note">I dati di {{appName}} stanno in {{.State.DataDir}}</p>
+    <button class="btn primary" type="submit" name="azione" value="inizia" data-start>Inizia</button>
+  </div>
+</form>
+{{end}}

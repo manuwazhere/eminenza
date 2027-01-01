@@ -1,0 +1,46 @@
+{{define "content"}}
+<h1>Risultati per «{{.Form.Raw}}»</h1>
+{{if .Short}}<p class="empty">Scrivi almeno due lettere.</p>
+{{else}}
+<form class="filterbar" action="cerca" method="get" data-autosubmit aria-label="Filtri dei risultati">
+  <input type="hidden" name="q" value="{{.Form.Raw}}">
+  {{if .Form.ExactYear}}<input type="hidden" name="anno" value="{{.Form.ExactYear}}">{{end}}
+  <fieldset class="segmented">
+    <legend class="sr">Tipo</legend>
+    {{range $i, $o := .Form.Kinds}}<input type="radio" name="tipo" id="tipo-{{$i}}" value="{{$o.Value}}"{{if $o.Selected}} checked{{end}}><label for="tipo-{{$i}}">{{$o.Label}}</label>{{end}}
+  </fieldset>
+  <label class="field">Lingua originale
+    <select name="lingua"><button type="button" data-labels="{{range .Form.Langs}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{range .Form.Langs}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+  </label>
+  <label class="field">Ordine
+    <select name="ordine"><button type="button" data-labels="{{range .Form.Orders}}{{.Label}}&#10;{{end}}"><selectedcontent></selectedcontent></button>{{range .Form.Orders}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+  </label>
+  <fieldset class="years">
+    <legend class="sr">Anno</legend>
+    <label class="field">Anno dal <input type="number" name="da" min="1850" max="2200" inputmode="numeric" placeholder="dal" value="{{.Form.From}}"></label>
+    <label class="field">al <input type="number" name="a" min="1850" max="2200" inputmode="numeric" placeholder="al" value="{{.Form.To}}"></label>
+  </fieldset>
+  <button class="btn small primary" type="submit">Applica</button>
+  <a class="btn small" href="{{.Form.Reset}}">Azzera filtri</a>
+</form>
+{{if .Form.Inferred}}<p class="note">Cerco «{{.Form.Query.Text}}» uscito nel {{.Form.Inferred}}. <a href="{{.Form.NoYear}}">Cerca «{{.Form.Raw}}» così com'è</a></p>{{end}}
+{{if .Cards}}<div class="grid">{{range .Cards}}{{template "card" .}}{{end}}</div>
+{{else}}<p class="empty">Nessun risultato per «{{.Form.Raw}}» con questi filtri.</p>{{end}}
+{{if .Related}}
+<h2>Altri risultati</h2>
+<p class="note">Titoli che non corrispondono alle parole cercate: TMDB li ha trovati da un altro nome o da una descrizione.</p>
+<div class="grid">{{range .Related}}{{template "card" .}}{{end}}</div>
+{{end}}
+{{if .More}}<p class="note">TMDB ha altri risultati: affina la ricerca con i filtri.</p>{{end}}
+{{end}}
+{{end}}
+
+{{/* The suggestions under the search field: a listbox of options, which the field (a combobox) walks with the arrows. app.js keeps its state. */}}
+{{define "suggest"}}{{if .Short}}{{else if .Cards}}<ul class="suggest-list" id="sug-list" role="listbox" aria-label="Suggerimenti" tabindex="-1">
+{{range $i, $c := .Cards}}<li role="option" id="sug-{{$i}}" aria-selected="false"><a href="titolo/{{$c.Kind}}/{{$c.ID}}" tabindex="-1">
+  <span class="thumb">{{if $c.Poster}}<img src="{{poster $c.Poster}}" alt="" loading="lazy" width="40" height="60">{{end}}</span>
+  <span class="t"><span class="name">{{$c.Title}}</span><span class="sub">{{kindLabel $c.Kind}}{{if $c.Year}} · {{$c.Year}}{{end}}</span></span>
+  {{if $c.Badge}}<span class="badge b-{{$c.Badge.Key}}" title="{{$c.Badge.Label}}">{{$c.Badge.Pill}}</span>{{end}}
+</a></li>{{end}}
+<li class="all" role="option" id="sug-all" aria-selected="false"><a href="cerca?q={{.Q}}" tabindex="-1">Tutti i risultati</a></li>
+</ul>{{else}}<p class="suggest-empty" role="note">Nessun risultato.</p>{{end}}{{end}}

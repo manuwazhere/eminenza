@@ -1,0 +1,7 @@
+{{define "content"}}
+<h1 class="samenav">Libreria</h1>
+<nav class="tabs" aria-label="Filtri della libreria">
+{{range .Tabs}}<a href="richieste?filtro={{.Key}}"{{if eq .Key $.Filter}} aria-current="page"{{end}}>{{.Label}} <span class="count">{{.Count}}</span></a>{{end}}
+</nav>
+{{template "grid" .Grid}}
+{{end}}

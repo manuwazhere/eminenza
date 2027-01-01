@@ -1,0 +1,79 @@
+---
+id: api-unit3d-finto
+name: API UNIT3D finta
+description: "Una API come quella di UNIT3D: token Bearer, righe in data[].attributes"
+language: it-IT
+type: private
+encoding: UTF-8
+links:
+  - https://unit3d-finto.example/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Film"}
+    - {id: 2, cat: TV, desc: "Serie"}
+  modes:
+    search: [q]
+
+settings:
+  - name: apikey
+    type: text
+    label: APIKey
+
+login:
+  path: api/torrents
+  method: get
+  inputs: {}
+  error:
+    - selector: a[href*="/login"]
+      message:
+        text: "Chiave non accettata."
+
+search:
+  paths:
+    - path: api/torrents/filter
+      response:
+        type: json
+  headers:
+    Authorization: ["Bearer {{ .Config.apikey }}"]
+  inputs:
+    $raw: "{{ range .Categories }}&categories[]={{.}}{{end}}"
+    name: "{{ .Keywords }}"
+    perPage: 100
+  rows:
+    selector: data
+    attribute: attributes
+  fields:
+    category:
+      selector: category_id
+    _nome:
+      selector: name
+    details:
+      selector: details_link
+    download:
+      selector: download_link
+    _internal:
+      selector: internal
+      case:
+        False: "{{ .False }}"
+        True: "{{ .True }}"
+    title:
+      text: "{{ .Result._nome }}{{ if .Result._internal }} [interna]{{ else }}{{ end }}"
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    date:
+      selector: created_at
+      filters:
+        - name: append
+          args: " +01:00"
+        - name: dateparse
+          args: "MM/dd/yyyy HH:mm:ss zzz"
+    size:
+      selector: size
+    uploadvolumefactor:
+      selector: double_upload
+      case:
+        False: 1
+        True: 2

@@ -1,0 +1,109 @@
+{{define "content"}}
+{{if not .List.Counts}}
+<h1>Download</h1>
+{{if .QBTURL}}
+<p class="lead">I torrent sono in qBittorrent.</p>
+<p>Con <code>DOWNLOADER=qbittorrent</code> questa sezione non elenca i torrent: li trovi nella WebUI di qBittorrent, categoria <code>{{.QBTCategory}}</code>.</p>
+<p><a class="btn primary" href="{{.QBTURL}}" rel="noopener" target="_blank">Apri qBittorrent</a></p>
+{{else}}
+<p class="lead">Il motore integrato non è attivo.</p>
+{{end}}
+{{else}}
+<div class="dl" id="dl-app" data-next="{{.List.Next}}"{{with .Request}} data-request="{{.ID}}"{{end}}>
+  <div class="dlhead">
+    <h1>Download</h1>
+    <a class="btn primary" href="download/aggiungi">Aggiungi torrent</a>
+  </div>
+  {{with .Notice}}<p class="notice">{{.}}</p>{{end}}
+  <div class="dltools">
+    <div class="rowwrap genrewrap dlfilters"><button type="button" class="rowarrow prev" data-scroll="-1" aria-controls="dl-filter-row" aria-label="Scorri i filtri indietro" hidden>‹</button>
+      <nav aria-label="Filtra per stato">
+        <ul class="genrechips" id="dl-filter-row">{{with .Request}}<li><a class="chip reqchip" href="download" aria-current="true" title="Mostra tutti i torrent">Richiesta: {{.Title}} <span aria-hidden="true">✕</span><span class="sr"> (togli il filtro)</span></a></li>{{end}}{{range .List.Counts}}<li><a class="chip" href="download?filtro={{.Key}}{{with $.Request}}&amp;richiesta={{.ID}}{{end}}" data-filter="{{.Key}}"{{if .Current}} aria-current="true"{{end}}>{{.Label}} <span class="count" data-count="{{.Key}}">{{.N}}</span></a></li>{{end}}</ul>
+      </nav>
+    <button type="button" class="rowarrow next" data-scroll="1" aria-controls="dl-filter-row" aria-label="Scorri i filtri avanti" hidden>›</button></div>
+    <form class="dlsearch" action="download" method="get" role="search">
+      {{if ne .List.Filter "tutti"}}<input type="hidden" name="filtro" value="{{.List.Filter}}">{{end}}
+      {{with .Request}}<input type="hidden" name="richiesta" value="{{.ID}}">{{end}}
+      <label class="sr" for="dl-q">Cerca per nome</label>
+      <input id="dl-q" type="search" name="q" value="{{.List.Query}}" placeholder="Cerca per nome" autocomplete="off">
+    </form>
+  </div>
+  <div class="dlactions" id="dl-actions" role="toolbar" aria-label="Azioni sui torrent selezionati">
+    <span class="dlselcount" id="dl-selcount" aria-live="polite" data-none="Nessuno selezionato" data-single="selezionato" data-many="selezionati">Nessuno selezionato</span>
+    <button type="button" class="btn small" data-act="pausa" disabled>Pausa</button>
+    <button type="button" class="btn small" data-act="riprendi" disabled>Riprendi</button>
+    <button type="button" class="btn small" data-act="ricontrolla" disabled>Ricontrolla</button>
+    <button type="button" class="btn small" data-act="riscarica" disabled>Scarica di nuovo</button>
+    <button type="button" class="btn small danger-outline" data-act="elimina" disabled>Elimina…</button>
+    <button type="button" class="btn small ghost dlunsel" data-unselect>Deseleziona</button>
+    <button type="button" class="btn small ghost dlcolsreset" id="dl-cols-reset" hidden>Ripristina colonne</button>
+  </div>
+  <div class="dltablewrap">
+    <!-- the head is a table of its own, out of the part that scrolls: the scroll bar starts under it; the columns have the same fixed widths -->
+    <div class="dlheadwrap" id="dl-headwrap">
+    <table class="dltable dlheadtable">
+      <caption class="sr">Colonne dei torrent: ordina e seleziona</caption>
+      <colgroup><col class="c-sel">{{range .Sorts}}<col class="c-{{.Key}}">{{end}}</colgroup>
+      <thead><tr>
+        <th scope="col" class="c-sel"><input type="checkbox" id="dl-all" aria-label="Seleziona tutti quelli mostrati"></th>
+        {{range .Sorts}}<th scope="col" class="c-{{.Key}}" aria-sort="{{.AriaSort}}"><a href="{{.Href}}" data-sort="{{.Key}}">{{.Label}}<span class="arrow" aria-hidden="true"></span></a><span class="colgrip" data-col="{{.Key}}" aria-hidden="true" title="Trascina per la larghezza; doppio clic per adattarla"></span></th>{{end}}
+      </tr></thead>
+    </table>
+    </div>
+    <div class="dlbodywrap" id="dl-scroll">
+    <table class="dltable" id="dl-table">
+      <caption class="sr">Torrent</caption>
+      <colgroup><col class="c-sel">{{range .Sorts}}<col class="c-{{.Key}}">{{end}}</colgroup>
+      <!-- the names of the columns again, for a screen reader: no height on the screen -->
+      <thead class="dlghost"><tr><th scope="col" class="c-sel">Selezione</th>{{range .Sorts}}<th scope="col" class="c-{{.Key}}">{{.Label}}</th>{{end}}</tr></thead>
+      <tbody id="dl-rows">{{range .List.Rows}}{{template "dlrow" .}}{{end}}</tbody>
+    </table>
+    <p class="empty" id="dl-empty"{{if not .List.Empty}} hidden{{end}}>{{.List.Empty}}</p>
+    </div>
+  </div>
+  <template id="dl-blank">{{template "dlrow" .Blank}}</template>
+  <section class="dldetail" id="dl-detail" aria-label="Dettaglio del torrent" hidden>
+    <div class="dlresize" id="dl-resize" role="separator" aria-orientation="horizontal" aria-label="Altezza del dettaglio" tabindex="0"></div>
+    <div class="dldetailin" id="dl-detail-in"></div>
+  </section>
+  <footer class="dlstatus" id="dl-status" aria-label="Riepilogo dei torrent">
+    <span class="dlbreak b1" aria-hidden="true"></span><span class="dlbreak b2" aria-hidden="true"></span>
+    <span class="dlline dlspeed">
+      <span class="dlspeeds">
+        <span class="sv"><span aria-hidden="true">↓</span><span class="sr">Giù</span> <b data-t="down">{{.List.Totals.Down}}</b></span>
+        <span class="sv"><span aria-hidden="true">↑</span><span class="sr">Su</span> <b data-t="up">{{.List.Totals.Up}}</b></span>
+        <details class="brake" id="dl-brake"{{if not .List.Totals.Braked}} hidden{{end}}><summary>freno</summary><p data-t="brakeText">{{.List.Totals.BrakeText}}</p></details>
+      </span>
+      <span class="free" title="Spazio libero sul disco dei download" data-t="free"{{if not .List.Totals.Free}} hidden{{end}}>{{.List.Totals.Free}}</span>
+    </span>
+    <span class="dlline dlload">
+      <span class="piece" data-t="conns">{{.List.Totals.Conns}}</span>
+      <span data-t="active">{{range $i, $p := pieces .List.Totals.Active}}{{if $i}} {{end}}<span class="piece">{{$p}}</span>{{end}}</span>
+    </span>
+    <span class="dlline dlnet" id="dl-net"{{if not .List.Totals.Net}} hidden{{end}}>
+      <span class="alltime" title="Ricevuto e inviato dal primo avvio del motore">totale <b data-t="all">{{.List.Totals.AllTime}}</b></span>
+      <span class="lamp{{if .List.Totals.DHTOn}} on{{end}}" id="dl-dht" tabindex="0" role="button" aria-describedby="dl-dht-tip"><span class="dot" aria-hidden="true"></span>DHT<span class="tip" role="tooltip" id="dl-dht-tip" data-t="dhtText">{{.List.Totals.DHTText}}</span></span>
+      <span class="lamp{{if .List.Totals.PortOn}} on{{end}}" id="dl-port" tabindex="0" role="button" aria-describedby="dl-port-tip"><span class="dot" aria-hidden="true"></span><span data-t="port">{{.List.Totals.Port}}</span><span class="tip" role="tooltip" id="dl-port-tip" data-t="portText">{{.List.Totals.PortText}}</span></span>
+    </span>
+    <!-- a phone, up to 700 px, has this in place of what is above: one line that opens on a line for each thing. Open without JavaScript; downloads.js closes it, or leaves it as it was -->
+    <div class="dlphone" id="dl-phone"{{if .List.Totals.Braked}} data-braked{{end}}>
+      <div class="dlplist" id="dl-plist">
+        <p class="dlpbrake" data-t="brakeText">{{.List.Totals.BrakeText}}</p>
+        <details class="dlpitem" data-net{{if not .List.Totals.Net}} hidden{{end}}><summary class="dlprow"><span class="dlpname">Porta</span> <span class="dlpval"><span class="dlpdot{{if .List.Totals.PortOn}} on{{end}}" data-lamp="portOn" aria-hidden="true"></span><span data-t="portNumber">{{.List.Totals.PortNumber}}</span></span></summary><p data-t="portText">{{.List.Totals.PortText}}</p></details>
+        <details class="dlpitem" data-net{{if not .List.Totals.Net}} hidden{{end}}><summary class="dlprow"><span class="dlpname">DHT</span> <span class="dlpval"><span class="dlpdot{{if .List.Totals.DHTOn}} on{{end}}" data-lamp="dhtOn" aria-hidden="true"></span><span data-t="dhtWord">{{.List.Totals.DHTWord}}</span></span></summary><p data-t="dhtText">{{.List.Totals.DHTText}}</p></details>
+        <div class="dlprow"><span class="dlpname">Connessioni</span> <span class="dlpval" data-t="connCount">{{.List.Totals.ConnCount}}</span></div>
+        <div class="dlprow"><span class="dlpname">Download</span> <span class="dlpval" data-t="load">{{.List.Totals.Load}}</span></div>
+        <div class="dlprow" data-net{{if not .List.Totals.Net}} hidden{{end}}><span class="dlpname">Totale</span> <span class="dlpval" data-t="all">{{.List.Totals.AllTime}}</span></div>
+        <div class="dlprow" id="dl-pfree"{{if not .List.Totals.FreeSize}} hidden{{end}}><span class="dlpname">Spazio libero</span> <span class="dlpval" data-t="freeSize">{{.List.Totals.FreeSize}}</span></div>
+      </div>
+      <button type="button" class="dlpbar" id="dl-pbar" aria-expanded="true" aria-controls="dl-plist">
+        <span class="dlpspeed down"><span aria-hidden="true">↓</span><span class="sr">Giù</span> <b data-t="down">{{.List.Totals.Down}}</b><span class="sr dlpbraked">, freno attivo</span></span>
+        <span class="dlpspeed"><span aria-hidden="true">↑</span><span class="sr">Su</span> <b data-t="up">{{.List.Totals.Up}}</b></span>
+        <span class="dlplamp" data-net{{if not .List.Totals.Net}} hidden{{end}}><span class="dlpdot{{if .List.Totals.PortOn}} on{{end}}" data-lamp="portOn" aria-hidden="true"></span><span class="sr">Porta <span data-t="portWord">{{.List.Totals.PortWord}}</span></span></span>
+        <span class="dlpchev" aria-hidden="true"></span>
+      </button>
+    </div>
+  </footer>
+</div>
+{{end}}
+{{end}}

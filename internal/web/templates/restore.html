@@ -1,0 +1,36 @@
+{{define "content"}}
+<h1>Ripristina da una copia di sicurezza</h1>
+<p class="lead">Tornano richieste, impostazioni, indexer e download di prima. I film e le serie non sono nella copia: restano nelle loro cartelle.</p>
+{{with .Failed}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+{{with .Notice}}<p class="notice error" role="alert" id="esito">{{.}}</p>{{end}}
+<section class="wbox" aria-labelledby="h-server">
+  <h2 id="h-server">La copia è in una cartella del server</h2>
+  <p class="note">La cartella dove {{appName}} teneva le copie.</p>
+  <form method="get" action="benvenuto/ripristina" data-find="benvenuto/">
+    <button class="sr" type="submit" tabindex="-1" aria-hidden="true">Cerca le copie</button>
+    <div class="wrow"><label for="f-cartella">Cartella</label>
+    <input id="f-cartella" type="text" name="cartella" value="{{.Folder}}" data-title="Dove sono le copie?" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <button class="btn" type="submit" formaction="benvenuto/cartella" name="campo" value="ripristina" aria-label="Sfoglia: Cartella" data-find-browse>Sfoglia…</button></div>
+    <button class="btn" type="submit">Cerca le copie</button>
+  </form>
+  {{if .Looked}}<div class="copyfound" id="trovate">{{if .Sources}}<h3>{{if eq (len .Sources) 1}}Una copia trovata{{else}}{{len .Sources}} copie trovate{{end}}</h3>
+  <ul class="copylist">
+  {{range .Sources}}<li>{{if .Error}}<div><strong>{{.Name}}</strong><span class="said bad">{{.Error}}</span></div>{{else}}<div><strong>{{.When}}</strong><span class="said">versione {{.Version}}, {{units .Size}}</span></div>
+    <form method="post" action="benvenuto/ripristina"><input type="hidden" name="percorso" value="{{.Path}}"><button class="btn" type="submit" name="azione" value="apri" data-busy="Controllo…" aria-label="Apri la copia del {{.When}}">Apri</button></form>{{end}}</li>
+  {{end}}</ul>{{else}}<p class="said">Qui non ci sono copie di {{appName}}.</p>{{end}}</div>{{end}}
+</section>
+<section class="wbox" aria-labelledby="h-carica">
+  <h2 id="h-carica">La copia è su questo computer o telefono</h2>
+  <p class="note">È un file che si chiama «eminenza-», poi la data, e finisce in «.tar.gz».</p>
+  <form method="post" action="benvenuto/ripristina/carica" enctype="multipart/form-data" data-upload>
+    <div class="wkey"><input type="file" name="copia" accept=".gz,application/gzip,application/x-gzip" aria-label="File della copia" aria-describedby="carica-esito">
+    <button class="btn" type="submit">Carica</button></div>
+    <progress max="100" value="0" aria-label="Caricamento" hidden></progress>
+    <p class="said" id="carica-esito" role="status"></p>
+    <noscript><p class="note">Se il file è grande ci vuole un po': dopo «Carica» aspetta senza chiudere la pagina.</p></noscript>
+  </form>
+</section>
+<p><a class="btn" href="benvenuto">Indietro</a></p>
+{{end}}
+{{define "head"}}<script src="static/setup.js" defer></script>
+{{end}}

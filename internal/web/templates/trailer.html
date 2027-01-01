@@ -1,0 +1,15 @@
+{{/* The window of the trailer. Dot has Name, Backdrop, Trailer and TrailerKey: a title or the hero. */}}
+{{define "trailerdialog"}}
+  {{if and .Trailer .TrailerKey}}
+  <dialog id="trailer" class="trailer" aria-labelledby="trailer-title" data-key="{{.TrailerKey}}" data-link="{{.Trailer}}">
+    <div class="trailerhead"><h2 id="trailer-title">Trailer di {{.Name}}</h2><button class="btn small" type="button" data-trailer-close>Chiudi</button></div>
+    <div class="trailerbox" id="trailer-box">
+      <button class="trailerplay" type="button" data-trailer-play aria-label="Avvia il trailer">
+        {{if .Backdrop}}<img src="{{backdrop .Backdrop}}" alt="">{{end}}
+        <span class="playicon" aria-hidden="true">▶</span>
+      </button>
+    </div>
+    <p class="note" id="trailer-note">Il video è di YouTube e si carica solo quando premi play. <a href="{{.Trailer}}" target="_blank" rel="noopener noreferrer">Aprilo su YouTube</a></p>
+  </dialog>
+  {{end}}
+{{end}}

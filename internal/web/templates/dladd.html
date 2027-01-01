@@ -1,0 +1,20 @@
+{{define "content"}}
+<div class="onecol">
+<p><a href="download">← Download</a></p>
+<h1>Aggiungi torrent</h1>
+<p class="lead">Un torrent aggiunto qui non appartiene a nessuna richiesta: si scarica e semina come gli altri, con le stesse soglie di rapporto, e si può collegare a una richiesta dopo.</p>
+{{with .Notice}}<p class="notice error">{{.}}</p>{{end}}
+<form class="torrentform" method="post" action="download/aggiungi" enctype="multipart/form-data">
+  <div class="field">
+    <label for="link">Link magnet o indirizzo di un file .torrent</label>
+    <input id="link" type="text" name="link" value="{{.Link}}" placeholder="magnet:?xt=urn:btih:… oppure https://…/file.torrent" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="file">Oppure un file .torrent (al massimo {{.Max}})</label>
+    <input id="file" type="file" name="file" accept=".torrent,application/x-bittorrent">
+  </div>
+  <label class="chk"><input type="checkbox" name="pausa" value="si"> Aggiungi in pausa</label>
+  <p><button class="btn primary" type="submit">Aggiungi</button> <a class="btn" href="download">Annulla</a></p>
+</form>
+</div>
+{{end}}

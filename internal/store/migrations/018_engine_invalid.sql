@@ -1,0 +1,13 @@
+-- engine_torrents.invalid: 1 for a torrent the embedded engine refused when
+-- its metadata came, for a reason that depends on the torrent alone (files
+-- outside its folder, two files at the same place). Its metadata are never
+-- kept, so without the mark the next start would add the magnet again,
+-- ask its peers for the metadata, and give it a place in the queue until
+-- they came (c, D3; first review of 17 November, opus-4, notes 1 and 2).
+-- With it the torrent comes back stopped and invalid at once. A file of
+-- length 0 that another torrent has depends on the disk: never marked, the
+-- next start judges the metadata again (D8; review of c, message 044,
+-- finding 4a). The mark is never taken away: the row goes whole when the
+-- torrent is removed. The rows of before are not known to be invalid: 0,
+-- and their metadata judge them again as before.
+ALTER TABLE engine_torrents ADD COLUMN invalid INTEGER NOT NULL DEFAULT 0;

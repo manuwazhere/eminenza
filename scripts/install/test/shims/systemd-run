@@ -1,0 +1,3 @@
+#!/bin/bash
+echo "${0##*/} $*" >>/state/calls
+[ ! -e /state/no-nesting ]

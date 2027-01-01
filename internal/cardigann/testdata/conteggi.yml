@@ -1,0 +1,38 @@
+# A made-up tracker for the tests of the counts that are not numbers
+# (message 480): a column of grabs with "---", "n/a", an empty cell and
+# "1 volta", as a table of a forum may have. No real site has these pages.
+id: finto-conteggi
+name: Conteggi finti
+language: it-IT
+type: public
+links:
+  - https://conteggi.example/
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: Film}
+  modes:
+    search: [q]
+search:
+  paths:
+    - path: "cerca/"
+  rows:
+    selector: table.lista > tbody > tr
+  fields:
+    category:
+      text: 1
+    title:
+      selector: td:nth-child(1) > a
+    details:
+      selector: td:nth-child(1) > a
+      attribute: href
+    download:
+      selector: td:nth-child(1) > a
+      attribute: href
+    size:
+      selector: td:nth-child(2)
+    grabs:
+      selector: td:nth-child(3)
+    seeders:
+      selector: td:nth-child(4)
+    leechers:
+      selector: td:nth-child(5)
